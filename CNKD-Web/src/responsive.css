@@ -1,0 +1,75 @@
+
+.compact .desktop{font-size:14px;border:6px solid #1d2e46;border-radius:34px;--inset:15px;--gap:12px}
+.compact .titlebar{padding:0 1.15em;height:3.8em;gap:.7em}.compact .titlebar b{display:none}
+.compact .titlebar button{margin-left:auto}
+.compact .body{display:flex;flex-direction:column-reverse}
+.compact .rail{padding:.42em .45em;flex-direction:row;border:0;border-top:1px solid var(--line);gap:0;justify-content:space-between}
+.compact .rail button{flex:1;flex-direction:column;gap:.3em;font-size:12px;padding:.7em .3em;margin:0}
+.compact .rail button svg{height:19px;width:19px}
+.compact .work{min-height:0;height:498px;overflow:auto;scrollbar-width:thin}
+.compact .worktop{margin-bottom:1em}
+.compact .connection{height:8.8em;padding-left:1.45em;gap:1.22em}
+.compact .power{font-size:.84em}.compact .control strong{font-size:1.55em}
+.compact .rate{height:8em;padding:.85em 1em}
+.compact .spark{height:3.2em}.compact .rate strong{font-size:1.5em}.compact .rate>span{font-size:.82em}
+.compact .switches{display:none}.compact .mode,.compact .wideRoute{padding:0 .9em;height:4em}
+.compact .wideRoute{display:flex}.compact .wideRoute>span:nth-child(2){margin-left:auto;margin-right:.7em;color:var(--muted);font-size:.9em}
+.compact .mode .tabs button{padding:.53em 1.06em}.compact .group{padding:1em}
+.compact .pair{grid-template-columns:1fr}.compact .line{padding:.82em}
+@media(max-width:1100px){
+.frame{width:90%}.top .frame{gap:4%}.top nav{gap:23px}.top nav a{font-size:14px}.tools{gap:10px}
+.large{font-size:15px;min-height:50px;padding:13px 18px}.pitch h1{margin:17px 0}.pitch p{font-size:16px}.pitch .cta{margin-top:24px;gap:11px}
+.platform{padding:24px;gap:16px}.platform small{font-size:13px}
+.stage .desktop:not(.compact *){font-size:14px;--inset:21px}
+}
+@media(max-width:940px){
+.top .logo{width:90px}.top nav{gap:16px}.top .frame{gap:3%}
+.heroInner{grid-template-columns:45% 55%}.availability{font-size:12px;gap:5px}
+.pitch p{font-size:15px}.platform{padding:20px;gap:13px}.platform strong{font-size:21px}.mark{width:52px;height:52px;border-radius:15px}.platform .round{width:35px;height:35px}
+footer nav{gap:15px}.section{padding-block:56px 64px}
+.sim:not(.compact) .line{padding:.8em;gap:.5em}
+}
+@media(max-width:820px){
+.top .frame{height:64px}.top nav{display:none}.top nav.shown{display:flex;flex-direction:column;height:auto;position:absolute;inset:100% 0 auto;padding:10px 5% 17px;gap:0;align-items:stretch;background:var(--surface);box-shadow:var(--shadow);border-bottom:1px solid var(--line)}
+.top nav a{height:44px;padding:0 15px}.top nav a[aria-current]{background:var(--tint);border-radius:12px}.top nav a[aria-current]:after{display:none}
+#burger{display:flex}.tools{gap:7px}
+.heroInner{grid-template-columns:1fr;text-align:center;padding:48px 0 60px;gap:38px}.hero:before{background-position:center bottom;background-size:100% 72%;mask-image:linear-gradient(180deg,transparent 25%,black 70%)}
+.pitch .cta,.pitch .eyebrow,.availability{justify-content:center}.pitch h1{font-size:58px}.availability{margin-top:19px}
+.mock{width:min(97%,600px);margin:auto}.downloads{grid-template-columns:1fr;gap:15px}
+.split{grid-template-columns:1fr;gap:13px}.split .text{margin-top:12px}.footmain{align-items:flex-start;flex-direction:column}
+.dcard{padding:24px}.pickers{gap:23px}
+}
+@media(max-width:760px){
+.stage{max-width:520px;padding:26px 0 45px}.stage .pretitle .tabs{display:none}.pretitle h1{font-size:24px}.pretitle{margin-bottom:18px}
+.compact .desktop{border:0;border-radius:22px}.footguide{flex-direction:column;align-items:flex-start}
+.compact .work{height:auto;min-height:463px}
+}
+@media(max-width:570px){
+.frame{width:89.5%}.top .frame{width:91%;height:62px}.top .logo{width:74px}.dark{min-height:36px;border-radius:10px;font-size:13px;padding:8px 12px;gap:5px}.tools{gap:6px}.tools .square{width:33px}
+.pitch{text-align:left}.pitch .cta,.pitch .eyebrow,.availability{justify-content:flex-start}.pitch .cta{gap:10px}
+.pitch h1{font-size:clamp(42px,12.6vw,58px);margin:15px 0 14px}.pitch p{font-size:15px}.heroInner{gap:34px;padding:41px 0 53px}
+.large{padding:12px 16px;min-height:47px;font-size:14px;border-radius:12px;gap:7px}.large svg{width:18px}
+.mock{width:100%}.eyebrow{font-size:11px}.section{padding:43px 0 52px}
+.sectionheading{flex-wrap:wrap;gap:10px;margin-bottom:22px}.section h2,.intro h1{margin-top:10px}
+.platform{gap:14px;border-radius:18px;padding:18px 15px}.platform strong{font-size:20px}.platform small{font-size:12px;margin-top:2px}
+.mark{width:46px;height:46px}.mark svg{width:23px;height:23px}.android .mark svg{width:30px;height:30px}
+.note,.footguide{font-size:13px;align-items:flex-start;margin-top:18px}.note .icon{margin-top:2px}
+.faq summary{font-size:15px;padding:18px 0}.faq p{font-size:14px}.list summary span{display:none}.list p{padding-left:0}
+footer{padding-block:28px}footer nav{gap:13px 19px;font-size:13px}.footlast{font-size:12px;gap:6px}.footmain img{width:75px}
+.intro{margin-bottom:22px}.intro p{font-size:14px;margin-top:10px}.osTabs{gap:27px;margin:16px 0 19px}.osTabs a{font-size:15px;padding-bottom:13px}
+.dcard{padding:19px 16px;border-radius:17px}.dtitle{gap:12px}.dtitle h2{margin:0;font-size:21px}.dtitle small{font-size:12px}.dtitle p{font-size:12px}
+.pickers{margin:21px 0;gap:16px}.pickers b{font-size:13px}.pickers .tabs{width:100%}.pickers>div{width:100%}.pickers button{flex:auto;justify-content:center;padding:9px 6px}
+.pkg{display:grid;justify-content:stretch;grid-template-columns:minmax(0,1fr);gap:13px;padding:14px;font-size:14px}.pkg .btn{min-height:43px}.dlfoot{gap:12px}.dlfoot>div{gap:8px 13px}
+.dlfoot>div a{font-size:12px}.dlfoot>div a svg{display:none}
+.filecheck{flex-wrap:wrap}.hash code{font-size:12px}.verify summary{font-size:13px}
+.categories{gap:1px;margin:15px 0 8px;justify-content:space-between;width:100%}.categories button{padding:9px 7px;font-size:13px}.search{padding:0 15px}
+.instructions li,.sheet article{gap:14px;padding:18px 0}.step,.sheet article>div:first-child{width:38px;height:38px;font-size:15px;border-radius:11px}.instructions h3,.sheet h3{font-size:17px}.instructions p,.sheet article p{font-size:14px}
+.narrow .cta{gap:15px}.narrow .cta .btn{font-size:14px;padding:12px 15px}.stage{width:92%}#toast{bottom:auto;top:74px}.footguide>span{font-size:12px}.pretitle p{font-size:13px}
+}
+@media(max-width:370px){
+.pitch p{font-size:14px}.large{font-size:13px;padding:11px 12px}.platform .round{display:none}
+.compact .desktop{font-size:13px;--inset:11px}.compact .mode .tabs button{padding:.6em .92em}
+.availability{font-size:11px}.categories button{font-size:12px;padding:9px 4px}.footlast{flex-wrap:wrap}.dtitle{gap:8px}.dtitle .mark{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+

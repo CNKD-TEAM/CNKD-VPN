@@ -1,0 +1,154 @@
+/* Native routing, traffic, and user-initiated HTTPS measurements */
+#askMode{appearance:none;width:100%;font:inherit;padding:10px 40px 10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--canvas);color:var(--ink);cursor:pointer}
+#confirmConnect:has(#askModeRow:not([hidden])){padding:22px 25px}
+#confirmConnect:has(#askModeRow:not([hidden])) .askRoute{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:18px;margin:12px 0}
+#confirmConnect:has(#askModeRow:not([hidden])) .askRoute>div{margin:0}
+#confirmConnect .askRoute select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.modeOptions{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:5px;background:var(--canvas);border-radius:13px;padding:5px;margin-top:13px}
+.modeOptions button{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;padding:10px 5px;border-radius:9px;color:var(--muted)}
+.modeOptions button[aria-pressed=true]{color:var(--accent);background:var(--surface);box-shadow:0 2px 8px #16375d14}
+.modeOptions button:hover{color:var(--accent)}
+#policyNote,#testRoute{font-size:13px;color:var(--muted);line-height:1.65;margin:10px 0 0}
+#modeState,.flowTime,.flowFoot,.testMetrics,.serviceTop small,.serviceFoot,.flowFoot small{font-size:12px;color:var(--muted)}
+.speeds,.speeds>span,.flowTime,.flowFoot,.serviceTop,.serviceData,.serviceFoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.speeds{gap:24px;margin:10px 0;font-size:13px}
+.speeds span:first-child{color:var(--accent)}.speeds span:last-child{color:var(--green)}
+.speeds b{font-size:18px;letter-spacing:-.025em;color:var(--ink)}
+#flowPlot{position:relative;height:105px;color:var(--muted);margin-top:12px;touch-action:pan-y;cursor:crosshair}
+#flowPlot .sparkArea svg{display:block;width:100%;height:100%;overflow:hidden}
+#flowPlot .rateLabel svg{width:17px;height:17px;flex:none}
+#flowMax,#flowEmpty,#flowCursor{position:absolute;font-size:12px;pointer-events:none}
+#flowMax{top:-6px;left:0;background:var(--surface);padding-right:6px}
+#flowEmpty{top:50%;left:50%;transform:translate(-50%,-50%);padding:6px 12px;background:var(--surface);white-space:nowrap}
+#flowCursor{top:6px;right:0;border-radius:8px;background:var(--ink);color:var(--surface);padding:5px 10px}
+#flowCursor.end{right:auto;left:0}
+.flowTime,.flowFoot,.serviceData,.serviceFoot{justify-content:space-between}
+.flowFoot{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.flowFoot button{font-size:13px}
+.testMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 12px}
+.testMetrics div{border-left:1px solid var(--line);padding-left:18px}
+.testMetrics div:first-child{border:0;padding:0}
+.testMetrics b{display:block;font-size:23px;color:var(--ink);font-variant-numeric:tabular-nums}
+#testProgress{display:block;appearance:none;width:100%;height:5px;border:0;border-radius:10px;overflow:hidden}
+#testProgress::-webkit-progress-bar{background:var(--line)}
+#testProgress::-webkit-progress-value{background:var(--accent);transition:width .22s}
+#runAll{min-height:38px;padding:8px 14px;font-size:14px}
+.testGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(278px,100%),1fr));gap:14px;margin-top:14px}
+.testGrid .serviceTile{margin:0;min-width:0;padding:16px 18px;border-radius:16px}
+.serviceTop{gap:12px}
+.serviceTop b,.serviceTop small{display:block}
+.serviceTop .square{margin-left:auto}
+.serviceMark{display:block;flex:none;object-fit:contain;width:38px;height:38px;padding:5px;border-radius:11px;background:#fff;box-shadow:0 0 0 1px #122d540c,0 2px 6px #122d5409}
+.serviceMark.netflix{background:#111;padding:6px}
+.serviceMark:is(.telegram,.cloudflare){padding:0}
+.serviceMark:is(.spotify,.discord){padding:3px}
+#testHead,[data-section="5"]{scroll-margin-top:88px}
+.native :is(#testHead,[data-section="5"]){scroll-margin-top:16px}
+.accountLayout.compact nav button{white-space:nowrap}
+.accountLayout.compact #benefits :is(#usageMeter,#usageSummary,#usageDate){display:none}
+.accountLayout.compact #benefits .lineHeading{flex-wrap:wrap;gap:6px}
+.serviceData{margin:14px 0 5px}
+.serviceData strong{font-size:20px;letter-spacing:-.02em}
+.serviceData svg{width:46%;height:33px}
+.serviceTile[data-quality=good] strong{color:var(--green)}
+.serviceTile[data-quality=fail] strong{color:var(--red)}
+.serviceTile.measuring svg.icon{animation:checking .95s linear infinite}
+@keyframes checking{to{transform:rotate(360deg)}}
+.testNote{margin-top:15px;line-height:1.8}
+@media(max-width:820px){
+ .accountLayout.compact nav{gap:5px;padding:7px 9px calc(7px + env(safe-area-inset-bottom,0px))}
+ .accountLayout.compact nav button{flex:1 1 0;min-height:58px;padding:8px 0;gap:4px;font-size:12px;justify-content:center}
+ .accountLayout.compact nav svg{width:21px;height:21px}
+ .accountLayout.compact .paneBody{padding-bottom:26px}
+ .accountLayout.compact .testGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .accountLayout.compact .serviceTile{padding:13px}
+ .accountLayout.compact .serviceTop{gap:8px}
+ .accountLayout.compact .serviceTop .square{width:36px;height:36px}
+ .accountLayout.compact .serviceTop b{font-size:14px}
+ .accountLayout.compact .serviceFoot{font-size:11px}
+ .accountLayout.compact .serviceMark{width:32px;height:32px}
+ .modeOptions button{font-size:13px}
+}
+@media(max-width:590px){
+ .modeOptions{grid-template-columns:1fr 1.3fr 1.9fr;gap:3px}
+ .modeOptions button{flex-direction:column;gap:5px;padding:8px 0;font-size:12px;text-align:center}
+ .speeds{justify-content:space-between;gap:5px}
+ .speeds>span{display:grid;grid-template-columns:16px 1fr;gap:3px}
+ .speeds b{grid-column:span 2;font-size:16px}
+ .testMetrics div{padding-left:7px}.testMetrics b{font-size:16px}
+ .accountLayout.compact .serviceTop small{display:none}
+ .accountLayout.compact .serviceTile{padding:8px 10px 11px}
+ .accountLayout.compact #testHead{padding-block:13px}
+ .accountLayout.compact .testMetrics{margin:12px 0}
+ .accountLayout.compact .serviceData strong{font-size:17px;line-height:25px}
+ .accountLayout.compact .serviceData{margin:7px 0 5px;gap:4px}
+ .accountLayout.compact .serviceData svg{width:42%;height:25px}
+ .accountLayout.compact .serviceTop{gap:5px}
+ .accountLayout.compact .serviceTop .square{width:40px;height:40px;margin-right:-5px;flex:none;background:transparent}
+ .accountLayout.compact .serviceTop .square:active{background:var(--tint)}
+ .accountLayout.compact .serviceTop b{font-size:13px}
+ .accountLayout.compact .serviceFoot{flex-wrap:wrap;gap:4px}
+ .accountLayout.compact .serviceMark{width:26px;height:26px;border-radius:8px}
+ .serviceMark:not(.telegram,.cloudflare){padding:3px}
+ #speedCard .lineHeading{flex-wrap:wrap;gap:6px}
+ #speedCard .opRadios button{font-size:12px;padding:6px 9px}
+ #confirmConnect:has(#askModeRow:not([hidden])){padding:18px}
+ #confirmConnect .askRoute select{font-size:14px}
+ #confirmConnect:has(#askModeRow:not([hidden])) .askRoute{gap:10px}
+}
+@media(max-width:355px){
+ #confirmConnect:has(#askModeRow:not([hidden])) .askRoute{grid-template-columns:1fr;gap:4px}
+ .testMetrics div{font-size:11px}
+}
+#loginDetails .lineHeading strong{font-size:13px;color:var(--accent)}
+#loginDetails .accountRow b{text-align:right;max-width:70%;font-variant-numeric:tabular-nums}
+#loginDetails .accountRow{gap:10px}
+#loginDetails .hint{font-size:13px;line-height:1.75}
+#signOutHere{font-size:14px;margin-top:14px;padding:6px 0}
+#routePanel #policyBox{border-top:1px solid var(--line);padding:15px 0 0;margin:16px 0 0;border-radius:0}
+#localAccess #copyLine{border:0;margin:0;padding-top:0}
+#testHead #runAll .icon{color:inherit}
+#quickRoutes button{scroll-margin-block:86px}
+@media(max-width:820px){
+ .native #quickRoutes{grid-template-columns:repeat(auto-fit,minmax(min(87px,100%),1fr));gap:6px}
+ .native #quickRoutes button{position:relative;flex-direction:column;justify-content:center;text-align:center;padding:10px 2px;gap:6px;font-size:13px}
+ .native #quickRoutes button:before{display:none}
+ .native #quickRoutes [aria-pressed=true]:after{content:'';position:absolute;right:7px;top:7px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+ .native .accountLayout nav{padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+ .native .paneBody :is(button,select,input){scroll-margin-block:80px}
+}
+@media(max-width:344px){
+ .native #quickRoutes{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .native #quickRoutes button{font-size:12px}
+}
+@media(min-width:360px) and (max-width:389px){
+ .accountLayout.compact .serviceTile{padding-inline:8px}
+ .accountLayout.compact .serviceTop{gap:4px}
+ .accountLayout.compact .serviceTop b{font-size:12px}
+ .accountLayout.compact .serviceData strong{font-size:16px}
+}
+@media(max-width:359px){
+ .accountLayout.compact .testGrid{grid-template-columns:1fr}
+ .accountLayout.compact .serviceData svg{width:47%}
+ .accountLayout.compact .serviceTop small{display:block}
+ .accountLayout.compact .serviceMark{width:32px;height:32px}
+ .accountLayout.compact .serviceTop{gap:10px}
+ .accountLayout.compact .serviceTile{padding-inline:15px}
+}
+.serviceMark.chatgpt{padding:1px}
+.serviceMark.workbuddy{padding:3px}
+@media(max-width:590px){
+ .accountLayout.compact .serviceTile[data-ai] .serviceTop small{display:block;font-size:10px;line-height:1.25}
+ .accountLayout.compact .serviceTile[data-ai] .serviceTop b{line-height:1.3}
+ .accountLayout.compact .serviceMark.chatgpt{padding:0}
+ .accountLayout.compact .serviceMark.workbuddy{padding:2px}
+ .accountLayout.compact .serviceData{margin:4px 0}
+ .accountLayout.compact .serviceTile{padding-block:6px 9px}
+ .accountLayout.compact .serviceData strong{white-space:nowrap}
+ .accountLayout.compact .serviceData svg{flex:1 1 36%;min-width:0;max-width:45%}
+ .accountLayout.compact .serviceTop{flex-wrap:nowrap}
+ .accountLayout.compact .serviceTop b{overflow-wrap:anywhere}
+}
+@media(max-width:389px){
+ .accountLayout.compact .serviceTile[data-ai] .serviceTop .square{margin-right:-6px;width:36px}
+}

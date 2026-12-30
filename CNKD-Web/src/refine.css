@@ -1,0 +1,335 @@
+/* Local UI candidate. Layout changes use the same color roles in both themes. */
+:root{--ease-ui:cubic-bezier(.2,.78,.25,1);--panel-border:color-mix(in srgb,var(--line) 78%,transparent);--light-shadow:0 3px 8px #15325e04,0 10px 24px #15325e05}
+:root:not(.night){--canvas:#f3f6fb;--muted:#52657f;--line:#dee6f1;--accent:#095cd2;--tint:#e8f1ff}
+:root.night{--canvas:#0b1423;--surface:#122035;--line:#253751;--tint:#1b365a;--light-shadow:none}
+body{font-variant-numeric:tabular-nums}
+:where(button,a,input,select,summary):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+:where(button,a){touch-action:manipulation}
+.loginContent [data-step]{max-width:420px;margin-inline:auto}
+.loginContent .passIcon{position:relative;border:1px solid color-mix(in srgb,var(--accent) 14%,transparent)}
+.loginContent :is([data-step=restore],[data-step=loading]) .passIcon{isolation:isolate;overflow:hidden}
+.loginContent :is([data-step=restore],[data-step=loading]) .passIcon:before{content:"";position:absolute;inset:0;background:var(--accent);opacity:.04;animation:softSync 1.6s ease-in-out infinite alternate;pointer-events:none}
+@keyframes softSync{to{opacity:.12}}
+.liveStatus[aria-busy=true] #powerLive:after{content:"";position:absolute;inset:-5px;border:2px solid transparent;border-top-color:var(--accent);border-radius:50%;animation:orbitUI 1.2s linear infinite}
+#restoreNote{margin:0 auto 18px;font-size:14px}
+.loginContent .syncbar{max-width:210px;margin:20px auto 0}
+#localVersion{color:var(--muted);padding:2px 7px;border-radius:6px;background:var(--canvas);font-size:12px}
+#resumeBanner,.memberStamp,#loginRail,#quickQuota>div{display:flex;align-items:center;gap:10px}
+#resumeBanner{background:var(--mint);color:var(--green);padding:9px 12px 9px 16px;border-radius:13px;margin-bottom:14px;font-size:13px}
+#resumeBanner button{margin-left:auto;display:grid;place-items:center;min-width:32px;min-height:32px}
+.greeting{gap:12px;margin-bottom:16px}
+.greeting h1{font-weight:680;font-size:23px}
+.memberStamp{min-width:0;color:var(--muted);font-size:14px}
+.memberStamp>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:32ch}
+.greeting small{font-size:12px;font-weight:600;padding:4px 9px}
+#loginRail{margin:9px 0 16px}
+#loginRail span,#quickLeft{white-space:nowrap;color:var(--muted);font-size:12px}
+#loginRail progress,#quickQuota progress{display:block;height:6px;margin:0;max-width:100%;flex:1;width:100%;accent-color:var(--accent)}
+#quickQuota{font-size:13px;margin:2px 0 12px}
+#quickQuota>div{justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+#quickUsed{font-weight:600}
+#powerLive{position:relative;box-shadow:0 5px 10px #106cd735,0 0 0 6px #388fff15}
+.liveStatus.online #powerLive{animation:none;background:linear-gradient(155deg,#23c7b1,#008584);box-shadow:0 5px 10px #00806423,0 0 0 6px #13ba991b;border-color:#d2fff5}
+.liveStatus[aria-busy=true] #powerLive{opacity:1;background:linear-gradient(135deg,#93bfff,#4887dc)}
+.liveStatus.online #powerLive:before{content:"";position:absolute;inset:-2px;border:2px solid #0aaf91;border-radius:50%;animation:signalUI .66s var(--ease-ui) both}
+.liveStatus{outline:1px solid var(--panel-border);outline-offset:-1px}
+#liveDesc{font-size:13px;line-height:1.6}
+#elapsed{font-family:inherit}
+#signed .insetAccount:not(#policyBox),#work .opBlock,#work .loadCard{border:1px solid var(--panel-border);box-shadow:var(--light-shadow)}
+#signed .insetAccount:not(#policyBox,.serviceTile){border-radius:17px}
+#signed .accountLayout nav button{position:relative;transition:color .18s,background-color .18s}
+#signed .accountLayout nav button[aria-pressed=true]{font-weight:650}
+#signed .accountLayout nav button[aria-pressed=true]:after{content:"";width:3px;height:21px;border-radius:6px;background:var(--accent);position:absolute;left:0;top:calc(50% - 10px);animation:markUI .22s var(--ease-ui)}
+#signed :is(.serviceTop .square,#toggleProxy,#syncNow,#exit){min-height:38px}
+#policyNote{font-size:12px}
+#flowPlot svg{overflow:visible}
+#flowMax{border-radius:4px;padding:0 3px}
+#testHead .testMetrics b{letter-spacing:-.025em}
+.serviceData strong{font-weight:650}
+.serviceTile[data-quality=slow] .serviceData strong{color:#c16a0c}
+.night .serviceTile[data-quality=slow] .serviceData strong{color:#ffbd6b}
+.serviceTile .serviceData svg rect{transition:fill .22s var(--ease-ui)}
+#signed .serviceTile.measuring{border-color:var(--accent)}
+:is(.modeOptions,.flowWrap) [aria-pressed=true]{box-shadow:0 2px 7px #0d306510}
+#signed .accountLayout{--shift:10px}
+#signed .accountLayout[data-direction=back]{--shift:-10px}
+#signed .paneBody [data-section]{animation:paneUI .215s var(--ease-ui)}
+#signed .paneBody [data-section] :is(.flowTime,.flowFoot){font-size:12px}
+@media(min-width:821px){
+ .native .accountLayout{grid-template-columns:clamp(151px,16vw,190px) minmax(0,1fr)}
+ .native .accountLayout nav{padding:18px 11px;border-right:1px solid var(--line);position:sticky;top:0}
+ .native .accountLayout nav button{min-height:44px;padding:11px 16px;margin-bottom:6px}
+ .native .accountBar{padding:8px 22px}
+ .native .paneBody{padding:18px clamp(18px,2.25vw,36px) 26px}
+ .native .paneBody>*{max-width:1280px;margin-inline:auto}
+ .native .accountLayout .greeting{margin-bottom:13px}
+ .native .liveStatus,.native .liveStatus.online{min-height:144px;padding:24px 28px}
+ .native .liveStatus>div:last-child{max-width:51%}
+ .native .lineHeading{flex-wrap:wrap;row-gap:6px}
+ .native .accountLayout :is(#speedCard,#routePanel,#localAccess,#memberQuick){padding:17px 18px;min-width:0}
+ .native #quickRoutes{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:13px}
+ .native #quickRoutes button{gap:6px;padding:9px 4px;justify-content:center;font-size:13px;text-align:center}
+ .native #quickRoutes button:before{display:none}
+ .native #quickRoutes [aria-pressed=true]{font-weight:650}
+ .native #routePanel #policyBox{margin-top:15px;padding-top:13px}
+ .native #routePanel .modeOptions{gap:2px;grid-template-columns:.68fr 1fr 1.52fr;padding:4px}
+ .native #routePanel .modeOptions button{padding:9px 1px;font-size:12px;flex-direction:column;gap:4px}
+ .native #routePanel #policyNote{margin:8px 0 0}
+ .native .speeds{gap:12px;justify-content:space-between;margin-bottom:12px}
+ .native .speeds span{font-size:12px;gap:5px}
+ .native .speeds b{font-size:16px}
+ .native #flowPlot{height:117px}
+ .native #memberQuick .accountRow,.native #localAccess .accountRow{font-size:13px;min-height:37px;padding-block:6px;gap:8px;flex-wrap:wrap}
+ .native #localAccess #copyAddress{font-size:13px}
+ .native #memberQuick .accountRow .text{white-space:normal;text-align:right;overflow-wrap:anywhere}
+ .native #systemHint{font-size:13px}
+ .native #memberQuick .accountRow span,.native #localAccess .accountRow span{gap:6px}
+ .native #memberQuick #expires,.native #syncStatus{font-weight:550}
+}
+@media(min-width:940px){
+ .native [data-section="0"]:has(#routePanel:not([hidden])):has(#speedCard:not([hidden])){display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:14px}
+ .native [data-section="0"]>.insetAccount{margin-top:14px}
+ .native [data-section="0"]:has(#routePanel:not([hidden])):has(#speedCard:not([hidden]))>.insetAccount{margin:0}
+ .native [data-section="0"]>:is(.liveStatus,#builds,#reviewCard){grid-column:1/-1}
+ .native [data-section="0"]:has(#localAccess[hidden]) #memberQuick{grid-column:1/-1}
+ .native [data-section="0"]:has(#localAccess[hidden]) #memberQuick:not([hidden]){display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+ .native #memberQuick #quickQuota{grid-column:1/-1}
+ .native .testGrid{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+}
+@media(max-width:820px){
+ .memberStamp>span{max-width:28vw}
+ #localVersion{display:none}
+ .greeting h1{font-size:21px}.greeting{margin-bottom:14px}
+ .native .accountBar{padding:7px 14px}
+ .accountLayout.compact nav{border-top:1px solid var(--line);background:var(--nav)}
+ #signed .accountLayout.compact nav button{border-radius:13px}
+ #signed .accountLayout.compact nav button[aria-pressed=true]{background:var(--tint)}
+ #signed .accountLayout.compact nav button[aria-pressed=true]:after{top:0;left:calc(50% - 10px);height:3px;width:20px}
+ .accountLayout.compact .serviceTop .square{min-height:40px}
+ .accountLayout.compact :is(.accountRow, .lineHeading){flex-wrap:wrap;gap:6px}
+ .accountLayout.compact :is(.accountRow button,.lineHeading button){min-height:36px}
+ .accountLayout.compact :is(#viewUsage,#loginNote,#policyNote){line-height:1.68}
+ .accountLayout.compact .lineHeading strong{font-size:13px}
+ #signed #memberNote:not(:empty){bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+ .native .accountLayout.compact .serviceTile{padding-block:5px 7px}
+ .accountLayout.compact #testHead .lineHeading{flex-wrap:nowrap}
+}
+#console .opsKpis article{position:relative;overflow:hidden;border-radius:17px}
+#console .opsKpis article>strong{font-size:clamp(22px,2.1vw,32px);letter-spacing:-.03em}
+#console .opsKpis article:after{content:"";display:block;position:absolute;width:92px;height:92px;right:-27px;top:-33px;border-radius:50%;background:var(--tint);opacity:.36;pointer-events:none}
+#console .opsKpis i{position:relative;z-index:1}
+#console #work>*{animation:none}
+#console .opChart circle{transition:r .2s,fill .2s}
+#console .opChart .picked{r:6px;fill:var(--accent);stroke:var(--surface)}
+#console .chartTrend{animation:traceUI .48s var(--ease-ui);stroke-dasharray:1 1}
+#console .opQuick{border-radius:10px;transition:background .18s,color .18s}
+#console .opQuick:focus-visible{outline-offset:-3px}
+.publicSite .productCopy h1{letter-spacing:-.035em}
+.publicSite .productCopy p{line-height:1.86}
+.publicSite .toolstrip a .icon:last-child,.taskLink .icon:last-child{transition:transform .23s var(--ease-ui)}
+.publicSite .chapterLinks a{font-weight:550}
+.publicSite .qSeen{animation:revealUI .35s var(--ease-ui)}
+@media(hover:hover) and (pointer:fine){
+ .publicSite :is(.taskLink,.toolstrip a):hover .icon:last-child{transform:translateX(4px)}
+ .publicSite :is(.taskLink,.toolstrip a):hover{color:var(--accent)}
+ .publicSite .top nav a:not([aria-current]):hover{transform:translateY(-1px)}
+ .accountLayout nav button:not([aria-pressed=true]):hover{background:var(--canvas)}
+ #signed .serviceTile:hover{border-color:color-mix(in srgb,var(--accent) 38%,var(--line))}
+ #console .opQuick:hover{background:var(--tint)}
+ #powerLive:not(:disabled):hover{transform:scale(1.035)}
+}
+@keyframes paneUI{from{opacity:.52;transform:translateX(var(--shift))}to{opacity:1;transform:none}}
+@keyframes signalUI{from{transform:scale(.98);opacity:.65}to{transform:scale(1.42);opacity:0}}
+@keyframes orbitUI{to{transform:rotate(360deg)}}
+@keyframes markUI{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
+@keyframes traceUI{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes revealUI{from{opacity:.64;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+.quiet,.quiet *{scroll-behavior:auto!important}
+/* Keep the data legible during a change of state. */
+.loginContent [data-step]:not([hidden]){animation:revealUI .2s var(--ease-ui)}
+.loginContent [data-step=restore],.loginContent [data-step=loading]{animation:none}
+#flowPlot{touch-action:pan-y;cursor:crosshair}
+#flowPlot:focus-visible{outline:2px solid var(--accent);outline-offset:5px;border-radius:7px}
+@supports selector(:has(*)){
+ #flowPlot:focus-visible{outline:none}
+ #speedCard:has(#flowPlot:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
+}
+.accountLayout.compact #speedCard,.accountLayout.compact #flowPlot{scroll-margin:35px 0 calc(110px + env(safe-area-inset-bottom,0px))}
+#flowMarker{position:absolute;top:4%;bottom:3%;border-left:1px dashed var(--accent);pointer-events:none}
+#flowCursor{font-variant-numeric:tabular-nums;box-shadow:0 3px 12px #0b235226;max-width:100%;z-index:1}
+#flowMax{background:var(--surface);opacity:.94}
+.serviceData .latestBar{transform-origin:bottom;transform-box:fill-box;animation:barUI .24s var(--ease-ui)}
+@keyframes barUI{from{transform:scaleY(.25);opacity:.55}to{transform:scaleY(1);opacity:1}}
+#signed progress:not(#testProgress){appearance:none;overflow:hidden;background:var(--line);border:none;border-radius:8px}
+#signed progress:not(#testProgress)::-webkit-progress-bar{background:var(--line)}
+#signed progress:not(#testProgress)::-webkit-progress-value{background:var(--accent);border-radius:8px;transition:width .24s var(--ease-ui)}
+#quickQuota progress::-webkit-progress-value{background:linear-gradient(95deg,#1571ef,#1baab6)}
+#resumeBanner{animation:revealUI .28s var(--ease-ui)}
+#signed .accountRow b{overflow-wrap:anywhere}
+#signed .paneBody>section .lineHeading>strong{font-variant-numeric:tabular-nums}
+#signed .accountLayout .serviceData svg{overflow:visible}
+@media(min-width:1240px){.native .testGrid{grid-template-columns:repeat(5,minmax(0,1fr))}.native .serviceTile{padding:15px 12px}.native .serviceTop{gap:7px}.native .serviceTop .square{width:30px}.native .serviceTop b{font-size:14px}.native .serviceMark{width:32px;height:32px}.native .serviceData strong{font-size:17px}.native .serviceFoot{font-size:12px}}
+@media(max-width:520px){#flowCursor{font-size:11px;padding:5px 8px}.accountLayout.compact #loginDeadline{text-align:right;max-width:70%}}
+/* Live chart. Only the paths move. The scale, time markers and measured values stay anchored. */
+#speedCard{--down:#236fec;--up:#009b87}
+.night #speedCard{--down:#69a6ff;--up:#35d8bb}
+#speedCard .flowDown{color:var(--down)}
+#speedCard .flowUp{color:var(--up)}
+#speedCard .speeds{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 14px}
+#speedCard .speeds>span{position:relative;display:grid;grid-template-columns:16px 1fr;gap:2px 4px;align-items:center;font-size:12px;line-height:1.45}
+#speedCard .speeds>span+span{border-left:1px solid var(--line);padding-left:16px}
+#speedCard .speeds b{grid-column:1/-1;font-size:clamp(16px,1.7vw,20px);font-weight:650;white-space:nowrap;letter-spacing:-.018em}
+#speedCard .speeds>span:first-child .icon{color:var(--down)}
+#speedCard .speeds>span:last-child .icon{color:var(--up)}
+#speedCard #flowPlot{height:112px;margin:17px 4px 0;isolation:isolate}
+#speedCard #flowPlot>svg{overflow:hidden}
+#flowTraces{transform-box:view-box;transform-origin:0 96%}
+#flowTraces :is(#curveDown,#curveUp){transition:none}
+#flowMax{top:-13px;left:-4px;padding:0;font-size:11px;line-height:14px;background:transparent;color:var(--muted)}
+.flowDot{pointer-events:none;position:absolute;width:9px;height:9px;border:2px solid var(--surface);border-radius:50%;margin:-4.5px 0 0 -4.5px;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 13%,transparent)}
+#flowPlot.stale #flowTraces{opacity:.48}
+#flowPlot #flowCursor{background:var(--surface);color:var(--muted);border:1px solid var(--line);padding:7px 10px;box-shadow:0 4px 14px #0c264118;font-size:11px;text-align:left;line-height:1.6;min-width:90px;max-width:48%;overflow-wrap:anywhere}
+#flowCursor>*{display:block}
+#flowCursor b{font-weight:650}
+#flowPlot #flowCursor .flowDown{color:var(--accent)}
+#flowPlot #flowCursor .flowUp{color:var(--green)}
+#flowPlot #flowMarker{border-color:var(--muted);opacity:.7}
+#speedCard .flowTime{margin-top:4px;color:var(--muted);font-size:11px}
+#speedCard .flowFoot{margin-top:11px;padding-top:11px}
+#speedCard .opRadios button{transition:background-color .16s var(--ease-ui),color .16s var(--ease-ui)}
+#speedCard .opRadios button[aria-pressed=true]{box-shadow:0 1px 5px #1b3b7610}
+@media(max-width:380px){
+ #speedCard .speeds{gap:4px}
+ #speedCard .speeds>span+span{padding-left:10px}
+ #speedCard .speeds b{font-size:15px}
+ .accountLayout.compact #testHead .lineHeading h3{font-size:14px;gap:4px}
+ .accountLayout.compact #testHead #runAll{padding-inline:9px;font-size:13px}
+}
+@media(min-width:1100px){#speedCard #flowPlot{height:122px}}
+#nativeRoutes.withRTT{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:10px;margin-block:14px}
+#nativeRoutes.withRTT [data-line]{min-height:54px;padding:10px 14px;border-radius:14px;text-align:left;justify-content:flex-start;overflow-wrap:anywhere}
+.nodeTime{margin-inline-start:auto;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.88}
+.nodeTime[data-state]::before{content:'';display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:6px}
+.nodeTime[data-state=fast]::before{background:#21be8d}
+.nodeTime[data-state=normal]::before{background:#61abff}
+.nodeTime[data-state=slow]::before{background:#f0ae44}
+.nodeTime[data-state=miss]::before{background:#b2b8c2}
+@media(prefers-reduced-motion:no-preference){body:not(.quiet) .nodeTime[data-state=waiting]::before{animation:rttPulse .7s ease-in-out infinite alternate}}
+@keyframes rttPulse{to{opacity:.3;transform:scale(.72)}}
+.transferBar{display:flex;align-items:center;gap:14px;margin-block:12px;font-size:13px}
+.transferBar progress{flex:1;min-width:0;height:8px;accent-color:#2482ed}
+.transferBar select{color:inherit;background:transparent;border:1px solid #859dba65;border-radius:9px;padding:7px 12px}
+#updateStatus:empty,#buildStatus:empty{display:none}
+#updateOptions .accountRow{flex-wrap:wrap;gap:8px}
+#buildStatus,#updateStatus{font-variant-numeric:tabular-nums}
+/* Keep the two rate cards on the same time and throughput scale. */
+.native .accountLayout{--gap:14px}
+.native #signed .paneBody [data-section="0"]{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);align-items:start}
+.native #signed .paneBody [data-section="0"]>*{grid-column:1/-1;min-width:0;margin:0}
+.native #signed .paneBody :is(.liveStatus,#policyBox,#routePanel,#localAccess,#memberQuick){border:1px solid var(--panel-border);border-radius:18px;box-shadow:var(--light-shadow)}
+.native #signed .paneBody :is(#policyBox,#routePanel,#localAccess,#memberQuick){padding:15px 20px}
+#signed .accountLayout .paneBody #speedCard{border:none;padding:0;background:none;box-shadow:none;min-width:0}
+#signed .accountLayout #speedCard #flowPlot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap,12px);height:auto;margin:0}
+.ratePanel{position:relative;overflow:hidden;min-width:0;background:var(--surface);border-radius:18px;box-shadow:var(--light-shadow);border:1px solid var(--panel-border);padding:19px 0 0}
+.rateLabel,.flowValue{padding-inline:clamp(14px,2.1vw,26px)}
+.rateLabel{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:550;color:var(--muted)}
+.flowDown .rateLabel .icon{color:var(--down)}.flowUp .rateLabel .icon{color:var(--up)}
+.flowValue{display:block;line-height:1.25;margin-top:6px;font-weight:680;font-size:clamp(26px,2.7vw,34px);letter-spacing:-.025em;color:var(--ink);white-space:nowrap}
+.flowValue small{font-size:.57em;font-weight:500;letter-spacing:0;color:var(--muted)}
+.sparkArea{position:relative;height:clamp(48px,5vw,74px);margin-top:13px}
+#flowPlot .sparkArea svg{overflow:hidden}
+#flowTracesUp{transform-box:view-box;transform-origin:0 96%}
+#flowPlot.stale #flowTracesUp{opacity:.48}
+#flowPlot .sparkMark{position:absolute;inset-block:3% 0;border-inline-start:1px dashed currentColor;opacity:.65;pointer-events:none}
+.sparkArea .flowDot{width:7px;height:7px;border:1px solid var(--surface);margin:-3.5px;box-shadow:0 0 0 2px color-mix(in srgb,currentColor 18%,transparent);left:clamp(5px,var(--dot,50%),calc(100% - 5px))}
+#flowPlot #flowEmpty{font-size:12px;top:76%;border:1px solid var(--line);border-radius:12px;color:var(--muted);padding:3px 10px}
+#flowPlot #flowCursor{top:12px;right:12px;left:auto;border-radius:11px}
+#flowPlot #flowCursor.end{right:auto;left:12px}
+#signed #speedCard .flowFoot{border:none;margin:8px 2px 0;padding:0;justify-content:flex-start;gap:12px}
+#speedCard .flowFoot .opRadios{padding:3px;border-radius:10px}
+#speedCard .flowFoot .opRadios button{font-size:12px;padding:5px 10px;border-radius:8px}
+#speedCard .flowTime{margin:0;gap:6px}
+#flowStart:after{content:' —'}
+#openTests{margin-left:auto;font-size:13px}
+.native #signed .paneBody #routePanel,.native #signed .paneBody #policyBox{display:grid;grid-template-columns:minmax(175px,.68fr) minmax(370px,1.4fr);gap:4px 16px;align-items:center}
+.native #signed #quickRoutes,.native #signed .modeOptions{margin:0;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--canvas);padding:5px;border-radius:14px;min-width:0}
+.native #signed .modeOptions{grid-template-columns:.71fr 1fr 1.42fr}
+.native #signed #quickRoutes button,.native #signed .modeOptions button{min-height:39px;flex-direction:row;gap:7px;border:none;box-shadow:none;background:transparent;font-size:14px;color:var(--muted);border-radius:10px;padding:6px 3px;justify-content:center;transition:background-color .19s var(--ease-ui),color .18s,transform .14s}
+.native #signed #quickRoutes button[aria-pressed=true],.native #signed .modeOptions button[aria-pressed=true]{color:white;background:#086ef2;box-shadow:0 3px 9px #006be62e}
+.native #signed #quickRoutes button:after{display:none}
+.native #signed .modeOptions button .icon{display:none}
+#policyBox .lineHeading{flex-wrap:wrap;gap:7px}
+#policyBox #policyNote,.switchStrip{grid-column:1/-1}
+#policyBox #policyNote{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+#policyBox #modeState{font-size:12px}
+#signed #toggleProxy.toggle{min-height:0;flex:none}
+#signed .switchStrip{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--accent);line-height:1.5;margin-top:5px}
+.switchStrip:before{content:"";width:13px;height:13px;flex:none;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:orbitUI .85s linear infinite}
+#signed [data-line].pendingLine{opacity:1!important;box-shadow:inset 0 0 0 2px #3987ee!important;background:var(--tint)!important;color:var(--accent)!important}
+#signed [data-line].pendingLine .flag{animation:linePulse .82s ease-in-out infinite alternate}
+@keyframes linePulse{from{opacity:.54}to{opacity:1}}
+#signed #quickRoutes button:not(:disabled):active,#signed .modeOptions button:not(:disabled):active{transform:scale(.966)}
+@media(hover:hover){
+ .native #signed #quickRoutes button:not([aria-pressed=true]):enabled:hover,.native #signed .modeOptions button:not([aria-pressed=true]):enabled:hover{background:var(--tint);color:var(--accent)}
+}
+@media(min-width:940px){
+ .native #signed .paneBody [data-section="0"]:has(#localAccess:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .native #signed .paneBody [data-section="0"]:has(#localAccess:not([hidden]))>:is(#localAccess,#memberQuick){grid-column:auto;align-self:stretch}
+ #signed .accountLayout #systemHint{margin-block:7px 0}
+}
+@media(max-width:939px){
+ .native #signed .paneBody #routePanel,.native #signed .paneBody #policyBox{display:flex;flex-direction:column;align-items:stretch;gap:9px}
+ .native #signed .paneBody #policyBox,.native #signed .paneBody #routePanel{padding:13px 15px}
+}
+@media(max-width:820px){
+ .native .accountLayout{--gap:11px}
+ .native .accountLayout.compact .paneBody{padding-inline:13px}
+ .native .accountLayout.compact .liveStatus{min-height:145px;padding:20px 17px}
+ .native #signed .paneBody :is(#policyBox,#routePanel,#localAccess,#memberQuick){padding:12px 14px}
+ .native #signed .paneBody #routePanel,.native #signed .paneBody #policyBox{gap:7px}
+ .native #signed .paneBody #routePanel .lineHeading button{min-height:30px}
+ .native #signed #quickRoutes button,.native #signed .modeOptions button{font-size:13px;gap:5px;min-height:40px}
+ .native #signed #quickRoutes,.native #signed .modeOptions{padding:4px}
+ .native #signed #quickRoutes .flag{width:20px;height:15px}
+ .native #signed .modeOptions{grid-template-columns:.61fr 1fr 1.56fr}
+ .native #signed .modeOptions button{font-size:12px;line-height:1.35}
+ .ratePanel{border-radius:16px;padding-top:14px}
+ .rateLabel{font-size:13px;gap:5px}
+ .rateLabel,.flowValue{padding-inline:14px}
+ .flowValue{font-size:clamp(21px,6.1vw,29px);margin-top:5px}
+ .sparkArea{margin-top:11px;height:45px}
+ #signed #speedCard .flowFoot{gap:6px;margin-top:6px}
+ #speedCard .flowFoot .opRadios button{padding:6px 8px}
+ #signed #speedCard .flowTime{font-size:11px}
+ #flowStart{display:none}
+ .native .accountLayout.compact #policyNote{font-size:11px;line-height:1.5}
+}
+@media(max-width:430px){
+ .native #signed #quickRoutes button{font-size:12px;flex-direction:column;gap:4px}
+ .native #signed #quickRoutes .flag{width:19px;height:14px}
+ .native #signed #policyBox .lineHeading{gap:4px}
+ .native #signed .modeOptions button{padding:6px 1px}
+ #openTests{font-size:12px;gap:2px}
+}
+@media(max-width:365px){
+ .native #signed .paneBody :is(#routePanel,#policyBox){padding-inline:10px}
+ .native #signed .modeOptions button{font-size:11px}
+ #signed #speedCard .flowTime{display:none}
+ .rateLabel,.flowValue{padding-inline:11px}
+}
+.quiet :is(.passIcon,.switchStrip,.pendingLine,.syncbar)::before,.quiet #powerLive:after,.quiet .pendingLine .flag{animation:none!important}
+#signed .lineState{margin:10px 0;min-height:23px}
+#signed .lineState :is(#profileInfo,#detailSwitch){margin:0;font-size:13px;line-height:23px}
+#signed #profileInfo[data-error=true]{color:var(--muted)}
+#signed .lineState #detailSwitch{max-width:100%;overflow:hidden;white-space:nowrap}
+#signed #localAccess[inert]{opacity:.64}
+#signed #localAccess{transition:opacity .16s ease}
+#signed .liveStatus[aria-busy=true] #powerLive:before{animation:none;content:none}
+#signed .liveStatus[aria-busy=true] #powerLive:after{box-sizing:border-box;aspect-ratio:1}
+#signed #toggleProxy{position:relative}
+#signed #toggleProxy:after{content:"";position:absolute;inset:-10px -4px;border-radius:20px}
+@media(prefers-reduced-motion:reduce){.loginContent .syncbar:before{transform:none}}
+

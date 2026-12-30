@@ -1,0 +1,203 @@
+/* The skyline photos and their atmosphere use a common 480 x 204 frame. */
+.skyline{display:block;overflow:hidden;pointer-events:none;--sky:#9ad3ff;--dusk:#fff1d6;--ridge:#82b3de;--light:#ffe8b5;--disc:#fff0cd;--ink-air:#3769a2;--stars:0;--veil:.59}
+.skyline.portKR{--sky:#adbfff;--dusk:#ffe0c8;--ridge:#8b9cd6;--light:#fff2c7;--ink-air:#445998}
+.skyline.portUS{--sky:#79c8f6;--dusk:#fff2d3;--ridge:#90b8ce;--light:#ffdfac;--ink-air:#236289}
+.night :is(.loginArt,.liveStatus,.pCity,.place) .skyline,.appdark .skyline{--sky:#10295a;--dusk:#7e97c8;--ridge:#3e5989;--light:#b6e5ff;--disc:#cfedff;--ink-air:#c3e6fc;--stars:.8;--veil:.12}
+.night :is(.loginArt,.liveStatus,.pCity,.place) .portKR,.appdark .portKR{--sky:#292254;--dusk:#d48c98;--ridge:#5f5899;--light:#ffe4b2;--disc:#feebc9}
+.night :is(.loginArt,.liveStatus,.pCity,.place) .portUS,.appdark .portUS{--sky:#14284e;--dusk:#e87c73;--ridge:#634e76;--light:#ffe2be;--disc:#fff3c6}
+.skyline .plate{transition:opacity .48s ease}
+.skyline .plate.nocturne{opacity:0}
+.night :is(.loginArt,.liveStatus,.pCity,.place) .plate.nocturne,.appdark .plate.nocturne{opacity:1}
+.skyline .zenith{stop-color:var(--sky)}.skyline .horizon{stop-color:var(--dusk)}
+.skyline .radiance{stop-color:var(--light)}.skyline .sunbase{stop-color:var(--disc)}
+.skyline stop{transition:stop-color .46s}
+.skyline :is(.far,.near){fill:var(--ridge);opacity:.27}.skyline .near{opacity:.57}
+.skyline .needle{color:var(--ink-air)}
+.skyline .beacon{animation:harbourLamp 4s ease-in-out infinite}
+.skyline .stars,.skyline .road{opacity:var(--stars)}
+.skyline .birds{stroke:var(--ink-air);opacity:.73;animation:birdsMove 19s ease-in-out infinite alternate}
+.skyline .cirrus{fill:white;opacity:var(--veil);animation:highAir 25s ease-in-out infinite alternate}
+.skyline .ripples{stroke:#defaff;opacity:.36;animation:tideMove 7s ease-in-out infinite alternate}
+.skyline .boat{animation:sailMove 31s ease-in-out infinite alternate}
+.skyline.portUS .boat{animation-name:sailBay}
+.skyline .train{animation:crossBridge 12s linear infinite}
+@keyframes highAir{to{transform:translateX(-42px)}}
+@keyframes tideMove{from{transform:translate(-8px,0);opacity:.34}to{transform:translate(9px,1px);opacity:.12}}
+@keyframes birdsMove{from{transform:translate(-13px,4px)}to{transform:translate(16px,-5px)}}
+@keyframes sailMove{0%{transform:translate(-42px,2px)}27%{transform:translate(-13px,-1px)}68%{transform:translate(45px,1px)}100%{transform:translate(86px,-2px)}}
+@keyframes sailBay{from{transform:translate(-19px,1px)}to{transform:translate(49px,-2px)}}
+@keyframes crossBridge{0%{transform:translateX(-175px)}100%{transform:translateX(354px)}}
+@keyframes harbourLamp{0%,75%,100%{opacity:.3}83%{opacity:1}}
+:where(.pCity,.place,.liveStatus,.connection,.loginArt){--sky-left:#f6fbff;--sky-mid:#e1efff;--sky-right:#a6d6ff}
+:is(.pCity,.place)[data-city=KR],:is(.connection,.liveStatus,.loginArt):has([data-city=KR]){--sky-mid:#e9efff;--sky-right:#bfcbff}
+:is(.pCity,.place)[data-city=US],:is(.connection,.liveStatus,.loginArt):has([data-city=US]){--sky-mid:#e4f4ff;--sky-right:#a1daf5}
+.night :is(.pCity,.place,.liveStatus,.loginArt),.appdark .connection{--sky-left:#142840;--sky-mid:#1a345b;--sky-right:#255298}
+.night :is(.pCity,.place)[data-city=KR],.night :is(.liveStatus,.loginArt):has([data-city=KR]),.appdark .connection:has([data-city=KR]){--sky-mid:#222e5e;--sky-right:#514988}
+.night :is(.pCity,.place)[data-city=US],.night :is(.liveStatus,.loginArt):has([data-city=US]),.appdark .connection:has([data-city=US]){--sky-mid:#1d3156;--sky-right:#2e497d}
+body .product .pCity,body .place,body .liveStatus,body .connection.card,.night body .product .pCity,.night body .place,.night body .liveStatus,body .appdark .connection.card{background:linear-gradient(110deg,var(--sky-left),var(--sky-mid) 42%,var(--sky-right))}
+body .pCity .skyline,body .place .skyline,body .scene,body .liveStatus .routeArt{width:65%;height:100%;position:absolute;inset:auto 0 0 auto;mask-image:none;pointer-events:none}
+body .place .skyline{width:70%}
+body .scene{width:64%}
+body .liveStatus .routeArt{width:57%;z-index:-1;transition:opacity .44s}
+.routeArt[data-city=""]{opacity:0}
+body .liveStatus .routeArt .skyline{position:absolute;inset:0;width:100%;height:100%;mask-image:none;z-index:0}
+body .scene .skyline{display:block}
+body [data-city] .skyline{
+ transition:opacity .43s var(--curve),transform .74s var(--curve),visibility 0s linear .5s;
+ visibility:hidden;opacity:0;transform:translate3d(3%,1%,0)}
+body [data-city=HK] .skyline.portHK,body [data-city=KR] .skyline.portKR,body [data-city=US] .skyline.portUS{
+ transition-delay:0s;opacity:1;visibility:visible;transform:none}
+:where(.demoStopped,.off,.is-direct,.portRest,.scenePause,.artPaused) .skyline *,
+[data-city]:not([data-city=HK]) .portHK *,[data-city]:not([data-city=KR]) .portKR *,[data-city]:not([data-city=US]) .portUS *{animation-play-state:paused!important}
+body .desktop .scene{transition:filter .36s,opacity .36s}
+body .desktop:not(.off,.is-direct) .scene{filter:none;opacity:1}
+body .liveStatus:not(.online) .routeArt{filter:saturate(.75)}
+body .liveStatus:not(.online) .routeArt .skyline *{animation-play-state:paused}
+body .loginArt{isolation:isolate;background:linear-gradient(165deg,var(--sky-left),var(--sky-mid) 48%,var(--sky-right) 95%);color:var(--ink)}
+body .loginArt p{color:var(--muted)}
+body .loginArt .postcard{position:absolute;inset:auto 0 0;width:100%;aspect-ratio:400/287;pointer-events:none;z-index:-1}
+body .loginArt .postcard .skyline{position:absolute;width:100%;height:100%;right:0;bottom:0;mask-image:none}
+.loginArt:before{content:'';position:absolute;inset:0;z-index:-2;opacity:.3;background:radial-gradient(circle at 80% 22%,#fff9,transparent 40%),radial-gradient(#448dda66 1px,transparent 1px) 0 0/16px 16px;mask-image:linear-gradient(145deg,transparent 19%,black 48%,transparent 73%)}
+.night .loginArt:before{opacity:.18}.night .loginArt .logo{filter:brightness(1.7) saturate(.8)}
+.loginArt h2{font-weight:690;letter-spacing:-.045em}
+.cityPick{display:flex;align-items:center;gap:2px;width:fit-content;margin-top:24px;background:color-mix(in srgb,var(--surface) 45%,transparent);border-radius:24px;padding:3px;border:1px solid #ffffff52;backdrop-filter:blur(16px)}
+.cityPick button{font-size:13px;color:var(--muted);padding:6px 16px;border-radius:22px;font-weight:540}
+.cityPick button[aria-pressed=true]{background:var(--surface);color:var(--accent);box-shadow:0 2px 9px #11449015}
+.cityPick button:hover{color:var(--accent)}
+.entrance{position:relative}.loginContent #loginTheme{display:none}
+.native .loginContent #loginTheme{position:absolute;right:19px;top:17px;display:grid;place-items:center}
+.night #loginTheme svg:first-child,:root:not(.night) #loginTheme svg:last-child{display:none}
+#pairNumber{background:var(--tint);color:var(--accent);border:1px solid var(--line);font-size:clamp(26px,3.4vw,38px);margin-bottom:12px;letter-spacing:.15em}
+.pairInfo{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-bottom:22px}
+.pairInfo time{font-variant-numeric:tabular-nums;color:var(--ink)}
+#retryStatus{margin:0 auto 18px}
+@media(min-width:821px){.entrance{min-height:550px}.loginArt{padding-top:clamp(38px,7vh,72px)}.native .loginArt{padding-top:clamp(38px,9vh,95px)}
+ .native .loginContent{padding-inline:clamp(32px,6.35vw,160px)}
+ .native .loginContent h1{font-size:clamp(23px,2.32vw,33px)}
+}
+@media(max-width:820px){
+ .loginArt{padding:24px}
+ body .loginArt .postcard{inset:auto 0 0 auto;width:74%;max-width:440px;height:100%;mask-image:linear-gradient(90deg,transparent,#000 35%)}
+ body .loginArt .postcard .skyline{mask-image:none}
+ .cityPick{margin-top:12px;padding:2px}.cityPick button{font-size:12px;padding:4px 12px}
+ .native .loginContent #loginTheme{top:10px;right:10px;background:var(--nav)}
+ body .liveStatus .routeArt{mask-image:linear-gradient(180deg,transparent,black 27%)}
+ .liveStatus:has(.routeArt:not([data-city=""])){padding-bottom:86px}
+ .liveStatus:has(.routeArt:not([data-city=""])) .routeArt{width:87%;height:clamp(103px,31vw,133px)}
+}
+@media(max-width:420px){.loginArt h2{font-size:22px}.loginArt .logo{width:83px}.loginArt{padding:20px}.loginContent h1{font-size:21px}.loginContent{padding:26px 6%}.loginContent p{font-size:13px}.cityPick button{padding:5px 11px}}
+@media(prefers-reduced-motion:reduce){.skyline,.skyline *{animation:none!important;transition:none!important}}
+.native .entrance{grid-template-rows:minmax(0,1fr)}
+@media(min-width:821px){
+ .native .entrance{grid-template-columns:clamp(350px,min(42vw,74vh),46%) minmax(0,1fr)}
+ .native .loginContent{justify-self:center;max-width:740px;width:100%}
+ .native .loginArt h2{font-size:clamp(25px,min(3vw,5vh),46px)}
+}
+#perRoute:not(:empty){margin-top:14px;border-top:1px solid var(--line)}
+#perRoute .accountRow{font-variant-numeric:tabular-nums;gap:6px;flex-wrap:wrap}
+#perRoute strong{font-size:13px;color:var(--accent);overflow-wrap:anywhere}
+#meterNote:empty{display:none}
+#meterNote{line-height:1.75}
+#systemHint{margin:3px 0 12px}
+#toggleProxy[data-on="1"]{color:var(--accent)}
+@media(max-width:480px){
+ #perRoute .accountRow{display:grid;grid-template-columns:1fr;align-items:start;padding:10px 0}
+ #perRoute strong{font-size:12px}
+ .shareLine{flex-wrap:wrap}
+ .usageTotals b{overflow-wrap:anywhere}
+ .native #pairNumber{letter-spacing:.09em}
+ .native .loginContent{min-width:0}
+}
+/* Three destinations remain usable in both preview sizes. */
+.product .routeList,.exVisual .routeList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7em}
+.product .routeList button,.exVisual .routeList button{min-width:0;gap:.46em;padding:.94em .68em;line-height:1.45;justify-content:center}
+.product .routeList button>svg,.exVisual .routeList button>svg{display:none}
+.product .routeList .flag{width:1.6em;height:1.15em;flex:none}
+.exVisual .routeList .flag{width:1.35em;height:1em;flex:none}
+.exVisual .demoWindow{container-type:inline-size}
+@container (max-width:390px){
+ .exVisual .routeList{gap:6px}
+ .exVisual .routeList button{flex-wrap:wrap;column-gap:5px;row-gap:2px;padding:7px 2px;font-size:12px}
+ .exVisual .routeList small{width:100%;font-size:11px}
+}
+@container (max-width:235px){.exVisual .routeList button .flag{display:none}}
+.sim:not(.compact) .pair{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sim:not(.compact) .pair .line{padding-inline:.7em;gap:.48em;white-space:nowrap}
+.sim:not(.compact) .pair .line .city{flex-shrink:0}
+@media(max-width:960px){
+ .sim:not(.compact) .pair .line>svg{display:none}
+ .sim:not(.compact) .pair .line{flex-wrap:wrap}
+}
+@media(min-width:821px){
+ .loginArt .cityPick{position:relative;z-index:1}
+}
+@media(max-width:820px){
+ .native .entrance{grid-template-rows:minmax(185px,1fr) auto}
+ body .loginArt{min-height:185px}
+}
+@media(max-width:550px){
+ body .loginArt .postcard,.native .loginArt .postcard{width:100%;height:auto;max-width:none;max-height:none;mask-image:none}
+ .native .entrance{grid-template-rows:minmax(clamp(267px,74vw,352px),1fr) auto}
+ body .loginArt{min-height:clamp(267px,74vw,352px)}
+ .loginArt .cityPick{position:relative;z-index:1;margin-top:9px}
+ .loginArt h2{margin:8px 0 4px}
+ .loginArt .cityPick button{min-height:32px}
+ .loginArt .cityPick{background:color-mix(in srgb,var(--surface) 77%,transparent)}
+}
+@media(max-width:650px){
+ .product .pChoose .routeList{gap:1.2cqw}
+ .product .pChoose .routeList button{font-size:2.65cqw;min-height:8.4cqw;padding:.46em .35em}
+ .product .pChoose .routeList small{display:none}
+ .product .pCity small{font-size:2cqw}
+ .product .pCity section small:last-child{font-size:1.72cqw}
+}
+.quiet .skyline,.quiet .skyline *{animation:none!important;transition:none!important}
+/* Use native text and vector controls at the WebView's actual display scale. */
+.windows{font-family:"Segoe UI Variable Text","Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif;-webkit-font-smoothing:auto}
+.windows .loginContent h1,.windows .loginArt h2,.windows .liveStatus h2,.windows .greeting h1{letter-spacing:-.02em;font-weight:700}
+.windows .accountLayout nav button,.windows .accountRow,.windows .loginContent p{font-size:15px}
+.windows .accountBar .logo,.windows .loginArt .logo{filter:none}
+.night .windows .logo{filter:brightness(1.45)}
+.windows #copyAddress{font-size:15px;font-variant-numeric:tabular-nums}
+#confirmConnect{width:min(94%,452px);text-align:left;padding:26px;max-height:94svh;overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 70px #041b4933;border:1px solid var(--line)}
+#confirmConnect::backdrop{background:#081a3966;backdrop-filter:none}
+#confirmConnect .connectHead{display:flex;align-items:center;gap:14px}
+.connectHead>span{display:grid;place-items:center;width:49px;height:49px;background:var(--tint);color:var(--accent);border-radius:15px;flex-shrink:0}
+#confirmConnect h2{font-size:21px;letter-spacing:-.02em;line-height:1.4;margin:0}
+#confirmConnect #askDesc{font-size:13px;color:var(--muted);margin:4px 0 0}
+.askRoute{margin:20px 0 14px}
+.askRoute label{font-weight:600}
+.askRoute>div{position:relative;display:flex;align-items:center;margin-top:6px}
+#askFlag,.askRoute svg{position:absolute;pointer-events:none;display:flex}
+#askFlag{left:14px}.askRoute svg{right:14px;color:var(--muted)}
+#askLine{appearance:none;background:var(--canvas);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:100%;min-width:0;font:inherit;font-weight:600;padding:11px 40px 11px 51px;cursor:pointer;text-overflow:ellipsis}
+#askFlag:empty+#askLine{padding-left:15px}
+#confirmConnect input{accent-color:var(--accent);width:17px;height:17px;cursor:pointer;flex:none}
+#proxyOption{display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:13px;background:var(--canvas);border:1px solid var(--line);transition:background .16s,border-color .2s}
+#proxyOption:has(:checked){background:var(--tint);border-color:color-mix(in srgb,var(--accent) 44%,transparent)}
+#proxyOption input{margin-top:3px}
+#proxyOption strong{font-size:15px;font-weight:600}
+#proxyOption small{display:inline-block;font-size:11px;border-radius:6px;padding:1px 7px;margin-left:6px;background:var(--accent);color:white;vertical-align:2px}
+#proxyOption span span{display:block;font-size:13px;line-height:1.65;margin-top:5px;color:var(--muted)}
+#confirmConnect .saveChoice{display:flex;align-items:center;gap:9px;margin-top:18px;color:var(--muted);width:fit-content}
+#confirmConnect>div:last-child{display:grid;grid-template-columns:1fr 1.5fr;gap:12px;margin-top:20px}
+#confirmConnect .btn{padding:12px 8px;min-height:45px;justify-content:center;white-space:nowrap}
+#proxyPreferences{border-top:1px solid var(--line);margin-top:17px;padding-top:5px}
+#toggleProxy:disabled{cursor:wait}
+@media(max-width:500px),(max-height:560px){
+ #confirmConnect{padding:18px;border-radius:18px}
+ #confirmConnect .connectHead{gap:10px}
+ #confirmConnect h2{font-size:19px}
+ #confirmConnect #askDesc,#proxyOption span span{font-size:12px}
+ #confirmConnect .askRoute,#confirmConnect>div:last-child,#confirmConnect .saveChoice{margin-top:13px}
+ #proxyOption{padding:11px;gap:8px}
+}
+.pulseLine{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:14px;font-weight:600;margin:0 0 14px;color:var(--green)}
+.pulseLine span{display:flex;align-items:center;gap:9px}.pulseLine span:before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
+.pulseLine small{font-size:13px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+.pulseLine[data-stale=true]{color:var(--muted)}
+.pulseLine[data-outage=true],.loadCard:is([data-health="心跳中断"],[data-health="启动异常"]) .opBadge{color:var(--red)}
+#work:has(.pulseLine)>:is(.loadGrid,.opsKpis){animation:none}
+#askLine:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#confirmConnect .saveChoice input{border-radius:5px}
+

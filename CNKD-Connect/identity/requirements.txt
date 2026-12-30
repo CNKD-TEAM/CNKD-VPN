@@ -1,0 +1,4 @@
+requests==2.34.2
+gunicorn==27.0.1
+cryptography>=46.0.5,<52
+PyYAML==6.0.3

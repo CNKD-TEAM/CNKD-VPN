@@ -1,0 +1,12 @@
+CNKD 青阳网络代理 · Android 会员版 0.7.7
+切换线路时，节点确认配置后即启动连接。「配置」可测试节点往返延迟。默认仅在非计费 Wi-Fi 下自动下载更新，可暂停及续传。安装前请确认提示。
+Android 10 或以上。请直接覆盖安装，保留设备密钥及有效登录。仅支持青阳自动签发线路。使用系统 VPN 授权，连接时代理此设备的 IPv4 流量，应用自身除外。VPN 内 DNS 使用 1.1.1.1 和 8.8.8.8。首次允许后可在通知或概览中停止。
+默认绕过局域网和中国大陆 IPv4 网段，保留用户已保存的选择。可切换全局或仅绕过局域网。应用检测使用本应用私有的本地域套接字，经当前 VPN 核心访问所选服务的固定 HTTPS 地址。单次首包检测（TTFB）包含建立连接和 TLS 握手，收到首字节时记录时间，不跟随跳转或等待完整正文。新增 ChatGPT 和 WorkBuddy 国际版官网检测，测量结果不代表登录或 AI 服务可用性。
+IPv4 网段来自 APNIC delegated-apnic-latest，2026-12-29。用于估计初次分配地区，不能保证实际地理位置和准确性，APNIC 对使用数据所致损失不承担责任。https://ftp.apnic.net/stats/apnic/
+AndroidLibXrayLite v26.12.22, unmodified libv2ray.aar, LGPL-3.0
+https://github.com/2dust/AndroidLibXrayLite/tree/v26.12.22
+Xray-core v26.12.22, MPL-2.0
+https://github.com/XTLS/Xray-core/tree/v26.12.22
+The application sources, AndroidManifest.xml and build.py in this directory support relinking with a rebuilt library. The library license permits modification and reverse engineering for debugging those modifications.
+应用和账号服务的隐私说明 https://vpn.cnkd.fun/privacy/
+

@@ -1,0 +1,18 @@
+{
+  "name": "cnkd-vpn",
+  "version": "0.7.7",
+  "private": true,
+  "description": "CNKD 青阳网络代理源码与本地测试入口",
+  "engines": { "node": ">=22" },
+  "workspaces": ["CNKD-Web"],
+  "scripts": {
+    "build": "node CNKD-Web/build.cjs",
+    "test": "node CNKD-Web/qa.cjs",
+    "test:devices": "node CNKD-Web/qa-device.cjs",
+    "test:switch": "node CNKD-Connect/qa/check-switch.cjs",
+    "test:preview": "node CNKD-Connect/qa/check-preview.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

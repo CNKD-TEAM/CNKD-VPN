@@ -1,0 +1,44 @@
+[
+  {
+    "name": "FlClash-0.9.7-android-amd64.apk",
+    "bytes": 51887588,
+    "sha": "a23b66c6728c21e57736a3078ced6ac3116ade52fdd92ee62e906143f2c669d8",
+    "url": "https://github.com/concord-net/FlClash/releases/download/v0.9.7/FlClash-0.9.7-android-amd64.apk"
+  },
+  {
+    "name": "FlClash-0.9.7-android-arm64.apk",
+    "bytes": 49893320,
+    "sha": "691d481b8d6737070501470db54590cee123d3730170466b35f1615f61a8d5ce",
+    "url": "https://github.com/concord-net/FlClash/releases/download/v0.9.7/FlClash-0.9.7-android-arm64.apk"
+  },
+  {
+    "name": "FlClash-0.9.7-android-armv7.apk",
+    "bytes": 47507360,
+    "sha": "300d5e708d938d876e77ee4074c222428b4522550ed0cb7979a632b976d8c5ec",
+    "url": "https://github.com/concord-net/FlClash/releases/download/v0.9.7/FlClash-0.9.7-android-armv7.apk"
+  },
+  {
+    "name": "FlClash-0.9.7-windows-amd64-portable.zip",
+    "bytes": 58399361,
+    "sha": "701ecf2e6e26b3eb703f1adc32283a72319a1f7b1a24f49857794c94a667edad",
+    "url": "https://github.com/concord-net/FlClash/releases/download/v0.9.7/FlClash-0.9.7-windows-amd64-portable.zip"
+  },
+  {
+    "name": "FlClash-0.9.7-windows-amd64-setup.exe",
+    "bytes": 38246079,
+    "sha": "b7049d04a152ab7b0d8649eacf803b3ea4f8257c7417828e0506f33322c4efa0",
+    "url": "https://github.com/concord-net/FlClash/releases/download/v0.9.7/FlClash-0.9.7-windows-amd64-setup.exe"
+  },
+  {
+    "name": "FlClash-0.9.7-windows-arm64-portable.zip",
+    "bytes": 55420581,
+    "sha": "893e1340450c64c6a9a09e25817e1fd4dbf1f2ac9d8b57559913abea644f261d",
+    "url": "https://github.com/concord-net/FlClash/releases/download/v0.9.7/FlClash-0.9.7-windows-arm64-portable.zip"
+  },
+  {
+    "name": "FlClash-0.9.7-windows-arm64-setup.exe",
+    "bytes": 35783700,
+    "sha": "4036df01d265d3446d492485455fac284cc8ba80aad5e5ae8a033de981406b6d",
+    "url": "https://github.com/concord-net/FlClash/releases/download/v0.9.7/FlClash-0.9.7-windows-arm64-setup.exe"
+  }
+]

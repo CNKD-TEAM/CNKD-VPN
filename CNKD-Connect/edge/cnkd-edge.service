@@ -1,0 +1,37 @@
+[Unit]
+Description=CNKD Qingyang metered gateway
+Wants=network-online.target
+After=network-online.target
+[Service]
+User=cnkd-edge
+Group=cnkd-edge
+WorkingDirectory=/opt/cnkd-edge
+StateDirectory=cnkd-edge
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -IB /opt/cnkd-edge/agent.py
+Restart=always
+RestartSec=3
+KillMode=mixed
+TimeoutStopSec=16
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+LimitCORE=0
+LimitNOFILE=8192
+MemoryMax=192M
+Environment=GOMEMLIMIT=110MiB GOMAXPROCS=2
+TasksMax=75
+[Install]
+WantedBy=multi-user.target
+

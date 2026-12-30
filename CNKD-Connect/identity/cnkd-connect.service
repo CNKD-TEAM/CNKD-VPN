@@ -1,0 +1,32 @@
+[Unit]
+Description=CNKD 青阳网络代理 account gateway
+After=network-online.target
+[Service]
+Type=simple
+User=cnkd-connect
+Group=www-data
+SupplementaryGroups=cnkd-connect
+StateDirectory=cnkd-connect
+StateDirectoryMode=0700
+RuntimeDirectory=cnkd-connect
+RuntimeDirectoryMode=0750
+WorkingDirectory=/opt/cnkd-connect/current
+Environment=PYTHONPATH=/opt/cnkd-connect/lib
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/etc/cnkd-connect/client.conf
+ExecStart=/usr/bin/python3 -m gunicorn --workers 1 --threads 16 --bind unix:/run/cnkd-connect/api.sock --umask 007 --timeout 45 --limit-request-line 4096 --error-logfile - --log-level warning server:app
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+UMask=0077
+MemoryMax=192M
+CPUQuota=50%
+[Install]
+WantedBy=multi-user.target
