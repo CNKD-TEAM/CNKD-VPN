@@ -145,6 +145,7 @@ function networkConsole({enabled,android,send,open,connect,useProxy,rememberProx
  setInterval(()=>{if(deadline)tick()},1000)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
  return {isTun,canStart,checkApps,refresh,configure,state,report,
+  windowState:on=>{pinned=!!on;setPressed($('#pinWindow'),pinned)},
   system:on=>{actual=on?'system':'local';paint()},
   failure:text=>{notice=text;paint()},
   options:()=>android?{dns:plan.dns,mtu:plan.mtu}:isTun()?{...plan}:{tun:false}}

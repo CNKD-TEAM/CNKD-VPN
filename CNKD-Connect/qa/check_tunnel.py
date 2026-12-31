@@ -13,21 +13,37 @@ def check(serial, package, connected):
     def shell(*args):
         result = subprocess.run(
             ['adb', '-s', serial, 'shell', *args], check=True,
-            stdout=subprocess.PIPE, timeout=12, encoding='utf-8', errors='replace')
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=12, encoding='utf-8', errors='replace')
         return result.stdout
 
+    # Android 15 may withhold netlink diagnostics from the ADB shell.
+    # Require an actual interface listing (including loopback) in either case.
+    def interfaces():
+        try:
+            links = shell('ip', 'link', 'show')
+            names = re.findall(r'^\d+: ([^:@\s]+)(?:@[^:]+)?:', links, re.M)
+        except subprocess.CalledProcessError:
+            names = []
+        if 'lo' not in names:
+            names = shell('ls', '-1', '/sys/class/net').splitlines()
+        if 'lo' not in names:
+            raise RuntimeError('Missing Android interface diagnostics')
+        return names
+
+    service_pattern = re.compile(r'\b' + re.escape(package) + r'/(?:' +
+                                 re.escape(package) + r')?\.Tunnel(?=\s|\})')
     deadline = time.monotonic() + 5
     while True:
-        interfaces = shell('ip', 'link', 'show')
+        names = interfaces()
         services = shell('dumpsys', 'activity', 'services', package)
         notices = shell('dumpsys', 'notification')
-        if not re.search(r'^\d+: lo:', interfaces, re.M) or 'ACTIVITY MANAGER' not in services or 'Notification' not in notices:
+        if 'ACTIVITY MANAGER' not in services or 'Notification' not in notices:
             raise RuntimeError('Missing Android diagnostics')
         if 'Permission Denial' in services or 'Permission Denial' in notices:
             raise RuntimeError('Device denied dumpsys')
         state = {
-            'tun': bool(re.search(r'^\d+: tun\d+:', interfaces, re.M)),
-            'service': any('ServiceRecord{' in line and package+'/' in line and '.Tunnel}' in line
+            'tun': any(re.fullmatch(r'tun\d+', name) for name in names),
+            'service': any('ServiceRecord{' in line and service_pattern.search(line)
                            for line in services.splitlines()),
             'notification': any('NotificationRecord(' in line and 'pkg='+package+' ' in line and 'id=35 ' in line
                                 for line in notices.splitlines()),

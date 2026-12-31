@@ -550,6 +550,7 @@ if(page==='app'){
  })
  if(native)(android?window:window.chrome.webview).addEventListener(android?'qingyang':'message',event=>{
   const m=android?event.detail:event.data
+  if(m.type==='window'&&enhanced&&!android){control.windowState(m.pinned);return}
   if(m.type==='transfer'){
    const busy=m.percent>=0
    $('#clientBar').hidden=!busy;$('#checkRelease').disabled=busy
@@ -641,6 +642,7 @@ if(page==='app'){
    if(!synced)display('syncStatus','未应用')
   }
  })
+ if(enhanced&&!android)post({action:'window'})
  $('#planShortcut').onclick=()=>section(4)
  $('#applyCard').onclick=()=>sync('redeem',{code:$('#cardCode').value.trim()})
  let period=2,receivedAt=0,meterFailed=false

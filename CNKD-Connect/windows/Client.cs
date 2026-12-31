@@ -280,6 +280,12 @@ sealed class Client : Form {
       var raw=e.TryGetWebMessageAsString();
       if(raw==null||raw.Length>4096)return;
       var req=json.Deserialize<Request>(raw);
+      // Window actions are independent of membership and route sync.
+      if(req.action=="window"||req.action=="pin"){
+        if(req.action=="pin")TopMost=req.enabled;
+        Send(new{type="window",pinned=TopMost});return;
+      }
+      if(req.action=="tray"){tray.Visible=true;Hide();return;}
       if(req.action=="pauseUpdate"){updater.Pause();return;}
       if(req.action=="autoUpdate"){updater.Preference(req.enabled);return;}
       if(req.action=="updateState"){updater.State("",-1);return;}
@@ -313,8 +319,6 @@ sealed class Client : Form {
       }
       if(busy||lastSync==default(DateTime)||req.epoch!=epoch)return;
       if(req.action=="network"){try{ReportNetwork();}catch(InvalidOperationException){}return;}
-      if(req.action=="pin"){TopMost=req.enabled;ReportNetwork();return;}
-      if(req.action=="tray"){tray.Visible=true;Hide();return;}
       if(req.action=="timer"){
         if(expected&&req.minutes>=0&&req.minutes<=1440){
           endAt=req.minutes==0?0:sessionClock.ElapsedMilliseconds+req.minutes*60000L;

@@ -16,12 +16,11 @@ const root=path.resolve(__dirname,'../../CNKD-Web/dist')
    p.on('pageerror',e=>issues.push(e.message))
    p.setDefaultTimeout(15000)
    p.on('dialog',d=>d.accept())
-   await p.addInitScript(({android,matrix})=>{
+   await p.addInitScript(({android})=>{
     const bridge=new EventTarget()
     if(android)window.CNKDAndroid=bridge
     else window.chrome.webview=bridge
-    let names=['香港 01','首尔 01']
-    if(matrix)names.push('洛杉矶 01')
+    let names=[]
     let epoch=0,index=0,run=false
     window.systemCalls=[];window.starts=[];window.latencyCount=0;window.sent=[]
     const emit=m=>setTimeout(()=>{
@@ -34,14 +33,16 @@ const root=path.resolve(__dirname,'../../CNKD-Web/dist')
      if(msg.action==='latency'){window.latencyCount++;window.sent.push(msg.index);emit({type:'latency',metric:msg.metric,stamp:msg.stamp,index:msg.index,ms:window.refuse&&msg.index===8?-2:[78,104,156,232,180,410,-1,92,144,136][msg.index]+(msg.index===6?0:window.latencyCount%9*4)})}
      if(msg.action==='checkRelease')window.checkedVersion=true
      if(msg.action==='routes'){names=msg.names;index=msg.nodes.indexOf(2);emit({type:'routes',index,nodes:msg.names})}
-     if(msg.action==='sync'){epoch=msg.epoch;emit({type:'ready',nodes:names})}
+     // The native clients adopt the current list on every sync, including
+     // after restart when a new node has become the last successful route.
+     if(msg.action==='sync'){epoch=msg.epoch;names=msg.names;index=0;run=false;emit({type:'ready',nodes:names})}
      if(msg.action==='route'){index=msg.index;emit({type:'route',index,changing:run})}
      if(msg.action==='start'||msg.action==='route'&&run){run=true;window.starts.push(msg);emit({type:'running',systemOn:!!msg.systemProxy&&!window.hasPAC,systemNote:window.hasPAC?'保留已有 PAC 脚本':msg.systemProxy?'系统代理已启用，断开连接或退出时会恢复原设置。':'已按偏好仅启用本机端口。',policy:msg.policy,name:names[index],port:android?-1:12501})}
      if(msg.action==='stop'||msg.action==='clear'){run=false;emit({type:'stopped'})}
      if(msg.action==='system')window.systemCalls.push(msg.index)
      if(msg.action==='system')emit({type:'system',on:!!msg.index,note:'模拟系统代理确认'})
     }
-   },{android,matrix})
+   },{android})
    let state='active',count=0,replaceRoute=matrix,totalDown=2e8,totalUp=1e8
    await p.route('**/*',r=>{
     const u=new URL(r.request().url());assert.equal(u.origin,'https://example.test')
@@ -231,6 +232,7 @@ const root=path.resolve(__dirname,'../../CNKD-Web/dist')
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
    if(!android){
     await p.reload();await p.locator('#confirmConnect').waitFor()
+    assert.equal(await p.inputValue('#askLine'),'2')
     assert.equal(await p.inputValue('#askMode'),'0')
     await click('#later')
     await p.evaluate(()=>window.hasPAC=true)
