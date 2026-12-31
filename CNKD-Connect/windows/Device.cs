@@ -9,7 +9,8 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
 internal sealed class Device {
-  const string Host="vpn.cnkd.fun",Origin="192.0.2.101",Alias="CNKD.Qingyang.Device.6";
+  const string Host="vpn.cnkd.fun",Alias="CNKD.Qingyang.Device.6";
+  internal const string Origin="192.0.2.101";
   internal class Error:Exception {
     public readonly string Reason;
     public Error(string reason){Reason=reason;}

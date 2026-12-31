@@ -2,7 +2,7 @@ function networkInsights({native,capable,android,send,openTests,change}){
  const policies=['全局','绕过局域网','绕过局域网和大陆']
  const modes=['进入青阳的流量通过所选线路转发。','本地网络 IPv4 地址直连，其他流量通过所选线路。','局域网与大陆 IPv4 网段直连，其他流量通过所选线路。'+(android?'':' .cn 域名也直连，分流时会在本机解析域名。')]
  const text=(id,value)=>$('#'+id).textContent=value
- let key='',policy=2,active=-1,route='',enabled=false,locked=false
+ let key='',policy=2,active=-1,route='',enabled=false,locked=false,previousPolicy=null
  const save=n=>{policy=n;try{localStorage.setItem(key,String(n))}catch{}}
  const updatePolicy=()=>{
   $('#askModeRow').hidden=$('#policyBox').hidden=!enabled
@@ -10,15 +10,15 @@ function networkInsights({native,capable,android,send,openTests,change}){
   choose('policy-id',policy)
   for(const b of all('[data-policy-id]'))b.disabled=locked
   text('modeState',active<0?'下次连接生效':'当前 · '+policies[active])
-  text('policyNote',modes[policy]+(android?' 仅适用于进入 VPN 的流量。':' 仅适用于使用系统代理或本机端口的应用。'))
+  text('policyNote',modes[policy]+(android?' 仅适用于进入 VPN 的流量。':navigator.userAgent.includes('CNKD-Network/1')?' 仅适用于青阳接管的流量。':' 仅适用于使用系统代理或本机端口的应用。'))
  }
  for(const b of all('[data-policy-id]'))b.onclick=()=>{
   const next=Number(b.dataset.policyId)
   if(!enabled||locked||next===policy)return
   if(active>=0&&!confirm('切换到「'+policies[next]+'」会重新连接当前线路，现有连接会中断。继续吗？'))return
-  const before=policy
-  save(next);updatePolicy()
-  if(active>=0)change(before)
+  if(active>=0){
+   previousPolicy=policy;policy=next;updatePolicy();change()
+  }else{save(next);updatePolicy()}
  }
  $('#openTests').onclick=openTests
  let range=60,previous=null,samples=[],lastAccount='',late=false,inspectTime=null
@@ -75,6 +75,8 @@ function networkInsights({native,capable,android,send,openTests,change}){
    const label=$('#rate'+(c.key==='up'?'Up':'Down'))
    const [value,unit]=(late?'—':speed(last?.[c.key])).split(' ')
    label.textContent=value
+   const high=visible.reduce((max,row)=>Math.max(max,row[c.key]),0)
+   text('peak'+(c.key==='up'?'Up':'Down'),last&&!late?'峰值 '+speed(high):'')
    if(unit){const u=document.createElement('small');u.textContent=' '+unit;label.append(u)}
   }
   text('flowStart',now?clockText(now-range):'—')
@@ -237,6 +239,9 @@ function networkInsights({native,capable,android,send,openTests,change}){
  function connected(m){
   resetTests()
   active=m&&enabled?m.policy:-1
+  if(m&&enabled&&[0,1,2].includes(active)){
+   save(active);previousPolicy=null
+  }
   route=m?.name||''
   updatePolicy();drawTests()
  }
@@ -244,7 +249,7 @@ function networkInsights({native,capable,android,send,openTests,change}){
   const next='cnkd-policy-'+account
   const available=capable&&profile.status==='active'
   if(next!==key||available!==enabled){
-   enabled=available;key=next;policy=2
+   enabled=available;key=next;policy=2;previousPolicy=null
    try{const raw=localStorage.getItem(key);if(enabled&&['0','1','2'].includes(raw))policy=Number(raw)}catch{}
    connected(null)
   }
@@ -254,10 +259,10 @@ function networkInsights({native,capable,android,send,openTests,change}){
  return {configure,connected,feed,result,
   late:()=>{if(!late){late=true;draw()}},
   policy:()=>policy,
-  pick:()=>{if(enabled){save(Number($('#askMode').value));updatePolicy()}},
+  pick:()=>{if(enabled){previousPolicy=policy;policy=Number($('#askMode').value);updatePolicy()}},
   ask:()=>{$('#askMode').value=String(policy)},
   lock:v=>{locked=v;if(!v)pump();else drawTests();updatePolicy()},
-  undo:()=>{if(active>=0){save(active);updatePolicy()}},
+  undo:()=>{if(previousPolicy!==null){policy=previousPolicy;previousPolicy=null;updatePolicy()}},
   clear:()=>{key='';enabled=false;connected(null);feed('',{})}
  }
 }

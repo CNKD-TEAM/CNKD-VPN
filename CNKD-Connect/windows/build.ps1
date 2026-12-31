@@ -22,9 +22,9 @@ if($LASTEXITCODE -ne 0){throw 'Updater compile failed'}
 $flags+="/resource:$Cache\Apply.exe,Apply.exe"
 $flags+="/resource:$PSScriptRoot\..\android\cn-ipv4.txt,cn-ipv4.txt"
 $flags+="/resource:$PSScriptRoot\..\android\apps.txt,apps.txt"
-& $csc @flags "/target:winexe" "/win32manifest:$PSScriptRoot\desktop.xml" "/win32icon:$PSScriptRoot\CNKD.ico" "/out:$dest/CNKD 青阳网络代理.exe" "$PSScriptRoot\Client.cs" "$PSScriptRoot\Release.cs" "$PSScriptRoot\Updater.cs" "$PSScriptRoot\Transfer.cs" "$PSScriptRoot\ProxySession.cs" "$PSScriptRoot\Network.cs" "$PSScriptRoot\Device.cs"
+& $csc @flags "/target:winexe" "/win32manifest:$PSScriptRoot\desktop.xml" "/win32icon:$PSScriptRoot\CNKD.ico" "/out:$dest/CNKD 青阳网络代理.exe" "$PSScriptRoot\Client.cs" "$PSScriptRoot\Release.cs" "$PSScriptRoot\Updater.cs" "$PSScriptRoot\Transfer.cs" "$PSScriptRoot\ProxySession.cs" "$PSScriptRoot\CapturePlan.cs" "$PSScriptRoot\Network.cs" "$PSScriptRoot\Device.cs"
 if($LASTEXITCODE -ne 0){throw 'Desktop compile failed'}
-& $csc @flags "/target:exe" /define:PROXY_FIXTURE "/out:$dest/LocalCheck.exe" "$PSScriptRoot\Test.cs" "$PSScriptRoot\ProxySession.cs" "$PSScriptRoot\Network.cs" "$PSScriptRoot\Device.cs"
+& $csc @flags "/target:exe" /define:PROXY_FIXTURE "/out:$dest/LocalCheck.exe" "$PSScriptRoot\Test.cs" "$PSScriptRoot\ProxySession.cs" "$PSScriptRoot\CapturePlan.cs" "$PSScriptRoot\Network.cs" "$PSScriptRoot\Device.cs"
 if($LASTEXITCODE -ne 0){throw 'Local check compile failed'}
 & "$dest/LocalCheck.exe"
 if($LASTEXITCODE -ne 0){throw 'Native check failed'}
@@ -33,7 +33,7 @@ if($VerifyWindow){
  $testRoot=Join-Path $Cache "smoke"
  New-Item -ItemType Directory -Path $testRoot -Force | Out-Null
  Copy-Item -Path "$dest/*.dll" -Destination $testRoot -Force
- & $csc @flags /define:SMOKETEST "/target:winexe" "/win32manifest:$PSScriptRoot\desktop.xml" "/win32icon:$PSScriptRoot\CNKD.ico" "/out:$testRoot/CheckWindow.exe" "$PSScriptRoot\Client.cs" "$PSScriptRoot\Release.cs" "$PSScriptRoot\Updater.cs" "$PSScriptRoot\Transfer.cs" "$PSScriptRoot\ProxySession.cs" "$PSScriptRoot\Network.cs" "$PSScriptRoot\Device.cs"
+ & $csc @flags /define:SMOKETEST "/target:winexe" "/win32manifest:$PSScriptRoot\desktop.xml" "/win32icon:$PSScriptRoot\CNKD.ico" "/out:$testRoot/CheckWindow.exe" "$PSScriptRoot\Client.cs" "$PSScriptRoot\Release.cs" "$PSScriptRoot\Updater.cs" "$PSScriptRoot\Transfer.cs" "$PSScriptRoot\ProxySession.cs" "$PSScriptRoot\CapturePlan.cs" "$PSScriptRoot\Network.cs" "$PSScriptRoot\Device.cs"
  if($LASTEXITCODE -ne 0){throw 'Smoke build failed'}
  $before=Get-Date
  $proc=Start-Process -FilePath "$testRoot/CheckWindow.exe" -PassThru -WindowStyle Hidden

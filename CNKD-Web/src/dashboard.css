@@ -1,0 +1,170 @@
+/* Native dashboard and route manager. All controls use the existing theme roles. */
+#deskTheme .icon:last-child,.night #deskTheme .icon:first-child{display:none}
+.night #deskTheme .icon:last-child{display:block}
+.native #signed{--card-edge:color-mix(in srgb,var(--line) 82%,transparent);--lift:0 5px 18px #0e315706}
+.native #signed .paneBody{background:var(--canvas)}
+.native #signed .insetAccount,.native #signed .ratePanel{border-color:var(--card-edge);box-shadow:var(--lift)}
+.native #signed .accountBar{background:var(--surface)}
+.native #signed .accountBar .square{border-radius:12px;width:36px;height:36px}
+.native #signed .accountBar .square:hover{background:var(--tint);color:var(--accent)}
+.native #signed .liveStatus{
+ --sea:#103474;--wave:#1359b6;
+ background:radial-gradient(ellipse at 12% 110%,#2375d7,transparent 60%),linear-gradient(125deg,var(--sea),var(--wave));
+ color:white;outline:0;border:0;gap:28px;padding:26px 32px;min-height:190px;box-shadow:0 10px 25px #06439518;
+}
+.night .native #signed .liveStatus{--sea:#142c51;--wave:#1a4b88;background:linear-gradient(110deg,var(--sea),var(--wave));box-shadow:inset 0 0 0 1px #4788d333}
+.native #signed .liveStatus:has([data-city=KR]){--sea:#292965;--wave:#5354aa}
+.native #signed .liveStatus .routeArt{width:90%;height:100%;--veil-art:linear-gradient(95deg,transparent 14%,#0001 35%,#000b 70%,black);-webkit-mask-image:var(--veil-art);mask-image:var(--veil-art)}
+.native #signed .liveStatus .routeArt{overflow:hidden}
+.native #signed .liveStatus .routeArt .skyline{filter:saturate(1.22)}
+.native #signed .liveStatus>div:last-child{max-width:60%;text-shadow:0 1px 6px #102c6360}
+.native #signed .liveStatus h2{font-weight:700;font-size:clamp(21px,2.15vw,32px);color:white;line-height:1.37}
+.native #signed .liveStatus p{color:#f1f7ff;line-height:1.6;font-size:14px;margin:7px 0 0}
+.native #signed #runningTimer{color:#dafff8;font-size:13px;letter-spacing:.025em;margin-bottom:9px}
+.native #signed #runningTimer i{background:#44ffd2;box-shadow:0 0 0 4px #36faca29}
+.native #signed #elapsed{font:600 14px 'Segoe UI',sans-serif;letter-spacing:.05em}
+.native #signed #powerLive{width:82px;height:82px;border:1px solid #fff9;background:#fff;color:#1865cf;box-shadow:0 0 0 8px #ffffff20,0 0 0 18px #ffffff0c,0 10px 26px #001b5740}
+.native #signed .online #powerLive{color:white;background:linear-gradient(145deg,#24dac1,#009b94);border-color:#86ffef;box-shadow:0 0 0 8px #4fffd42b,0 0 0 18px #afffee10,0 10px 26px #001b5740}
+.native #signed .liveStatus[aria-busy=true] #powerLive:after{border-top-color:#fff}
+.native #signed .paneBody #routePanel,.native #signed .paneBody #policyBox{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;min-width:0}
+#routePanel .lineHeading{gap:12px;flex-wrap:wrap}
+#routePanel h3{margin-right:auto}
+#routePanel .text,.bestRow{font-size:13px;display:flex;align-items:center;gap:5px}
+#routePanel .text{min-height:28px}
+#quickCheck:disabled{opacity:.6}
+#routePanel .bestRow{color:var(--muted);font-size:12px;justify-content:space-between;min-height:22px}
+#bestNote{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#routePanel #useBest{min-height:22px;flex-shrink:0}
+.native #signed #quickRoutes{background:none;gap:8px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.native #signed #quickRoutes button,.native #signed #nativeRoutes [data-line]{min-width:0;display:flex;gap:9px;background:var(--canvas);color:var(--ink);border:1px solid transparent;box-shadow:none;min-height:44px;padding:8px 12px;border-radius:12px;justify-content:flex-start}
+.native #signed #quickRoutes button[aria-pressed=true],.native #signed #nativeRoutes [data-line][aria-pressed=true]{
+ border-color:color-mix(in srgb,var(--accent) 56%,var(--tint));color:var(--accent);background:var(--tint);font-weight:650
+}
+#signed .lineName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#signed [data-line] .flag{width:24px;height:18px;flex-shrink:0;border-radius:4px}
+#signed [data-line] .nodeTime{font-size:12px;opacity:1;color:var(--muted);font-weight:550}
+#signed .nodeTime[data-state=idle]:before{display:none}
+#signed .nodeTime[data-state=fast]{color:var(--green)}
+#signed .nodeTime[data-state=normal]{color:var(--accent)}
+#signed .nodeTime[data-state=slow]{color:#b66100}
+.night #signed .nodeTime[data-state=slow]{color:#ffc280}
+.native #signed #quickRoutes button:before{display:none}
+.native #signed #policyBox .modeOptions{gap:2px;padding:4px;border-radius:12px}
+.native #signed #policyBox .modeOptions button{font-size:13px;border-radius:9px;padding:7px 2px}
+.native #signed #policyBox .modeOptions button[aria-pressed=true]{background:var(--surface);color:var(--accent);box-shadow:0 2px 6px #0a264b12}
+.native #signed #policyNote{line-height:1.7}
+#signed .rateLabel small{margin-left:auto;font-size:11px;white-space:nowrap}
+#signed .rateLabel,#signed .flowValue{padding-inline:17px}
+#signed .rateLabel{font-size:13px;gap:5px}
+#signed .flowValue{font-family:'Segoe UI',sans-serif;font-weight:650}
+#signed .ratePanel{padding-top:16px}
+#signed .sparkArea{background:linear-gradient(transparent 49%,var(--card-edge) 50%,transparent 51%)}
+#signed #speedCard .flowFoot{gap:8px}
+#signed #quickQuota progress{height:8px;border-radius:10px;overflow:hidden}
+#signed #quickQuota progress::-webkit-progress-bar{background:var(--canvas)}
+#signed #quickQuota progress::-webkit-progress-value{border-radius:10px;background:linear-gradient(90deg,#1779ff,#16c1c3)}
+#signed #lineTools,#signed #lineTools label,#signed #lineTools button,.lineEntry,.starLine{display:flex;align-items:center;gap:8px}
+#signed #lineTools{margin:14px 0 10px;flex-wrap:wrap}
+#signed #lineTools label{flex:1 1 150px;min-width:0}
+#signed #lineTools label,#signed #lineTools button,#signed #nativeRoutes .starLine{border-radius:11px;background:var(--canvas);color:var(--muted);padding:0 12px;font-size:13px;min-height:42px;border:1px solid var(--line)}
+#signed #lineTools input{min-width:0;width:100%;border:0;padding:0;background:none;font:inherit;color:var(--ink)}
+#signed #lineTools input:focus{outline:none}
+#signed #lineTools label:focus-within{outline:2px solid var(--accent)}
+#signed #lineTools button[aria-pressed=true]{background:var(--tint);color:var(--accent)}
+#signed #nativeRoutes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}
+#signed #nativeRoutes .lineEntry{min-width:0;gap:6px}
+#signed #nativeRoutes [data-line]{flex:1;align-items:center}
+#signed #nativeRoutes .starLine{flex:none;justify-content:center;min-width:42px;padding:0}
+#signed #nativeRoutes .starLine[aria-pressed=true] .icon,#signed #starFilter[aria-pressed=true] .icon{color:#e89313;fill:#ffbe32}
+#activityLog{padding:0;margin:8px 0;max-height:265px;overflow:auto}
+#activityLog li{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);padding:12px 0;font-size:13px;flex-wrap:wrap}
+#activityLog li span{margin-left:auto;overflow-wrap:anywhere}
+#activityLog time,#activityLog span{color:var(--muted)}
+@media(min-width:821px){
+ .native #signed .accountLayout nav{padding:22px 14px;min-height:calc(100svh - 57px);background:var(--surface)}
+ .native #signed .accountLayout nav button{font-size:15px;gap:14px;padding:13px 18px;min-height:48px}
+ .native #signed .accountLayout nav button[aria-pressed=true]{background:var(--accent);color:var(--surface);box-shadow:0 5px 12px #1268d624}
+ .native #signed .accountLayout nav button[aria-pressed=true]:after{display:none}
+ .native #signed .accountLayout nav [data-pane="6"]{order:1}
+ .native #signed .accountLayout nav{display:flex;flex-direction:column;align-self:stretch;height:fit-content}
+ .native #signed .accountLayout nav [data-pane="1"]{order:0}
+ .native #signed .accountLayout nav :is([data-pane="2"],[data-pane="4"],[data-pane="5"]){order:2}
+ .native #signed .accountLayout nav [data-pane="2"]{margin-top:18px}
+ .native #signed .accountLayout nav [data-pane="2"]:before{position:absolute;content:"";left:9px;right:9px;top:-13px;border-top:1px solid var(--line)}
+ .native #signed .accountLayout nav [data-pane="3"]{order:3;margin-top:auto}
+ .native #signed .greeting{margin-bottom:17px}
+ .native #signed .paneBody{padding-top:22px}
+}
+@media(min-width:1030px){
+ .native #signed .paneBody [data-section="0"]:has(#routePanel:not([hidden])):has(#speedCard:not([hidden])){
+  grid-template-columns:minmax(0,1.46fr) minmax(335px,1fr);gap:16px;align-items:stretch
+ }
+ .native #signed [data-section="0"]:has(#routePanel:not([hidden])):has(#speedCard:not([hidden]))>:is(.liveStatus,#speedCard){grid-column:1}
+ .native #signed [data-section="0"]:has(#routePanel:not([hidden])):has(#speedCard:not([hidden]))>:is(#routePanel,#policyBox){grid-column:2}
+ .native #signed #quickRoutes{grid-template-columns:1fr;gap:6px}
+ .native #signed #quickRoutes button{min-height:43px;padding:8px 13px}
+ .native #signed #quickRoutes button:after{display:block;position:static;content:'';width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:1px solid var(--line);background:var(--surface);margin:0 0 0 5px;flex-shrink:0}
+ .native #signed #quickRoutes [aria-pressed=true]:after{border:4px solid var(--accent)}
+ .native #signed #quickRoutes button:not(:has(.nodeTime)) .lineName{margin-right:auto}
+ .native #signed #speedCard .sparkArea{height:clamp(60px,6vw,90px)}
+ .native #signed #speedCard .ratePanel{border-radius:16px}
+ .native #signed .liveStatus{align-items:flex-start;justify-content:center;flex-direction:column;gap:22px;padding:28px 32px}
+ .native #signed .liveStatus #powerLive{margin-left:6px;width:72px;height:72px}
+ .native #signed .liveStatus>div:last-child{max-width:78%}
+ .native #signed #runningTimer{margin-bottom:4px}
+ .native #signed .liveStatus p{margin-top:3px}
+ .native #signed .liveStatus .routeArt{height:100%;width:100%;--veil-art:linear-gradient(100deg,transparent 8%,#0002 28%,#000f 82%)}
+ .native #signed #localAccess{display:flex;flex-direction:column;justify-content:center;gap:10px}
+ .native #signed #policyBox .modeOptions button{flex-direction:column;gap:4px;font-size:12px}
+ .native #signed #policyBox .modeOptions button .icon{display:block}
+}
+@media(max-width:1150px){
+ #signed .rateLabel small{display:none}
+ #signed #flowStart{display:none}
+}
+@media(max-width:690px){
+ .native #signed .liveStatus{min-height:158px;padding:22px;gap:20px}
+ .native #signed #powerLive{width:60px;height:60px;box-shadow:0 0 0 6px #ffffff24,0 0 0 12px #ffffff10}
+ .native #signed .liveStatus .routeArt{height:100%;width:100%;--veil-art:linear-gradient(105deg,transparent 12%,#0002 55%,black 98%)}
+ .native #signed .liveStatus h2{font-size:21px}
+ .native #signed .liveStatus p,.native #signed #runningTimer{font-size:12px}
+ .native #signed .liveStatus>div:last-child{max-width:none}
+ .native #signed #quickRoutes{gap:6px}
+ .native #signed #quickRoutes button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px;justify-items:center;padding:9px 6px;font-size:12px}
+ .native #signed #quickRoutes button .lineName{max-width:100%}
+ .native #signed #quickRoutes .nodeTime{grid-column:1/-1;margin:auto;font-size:11px}
+ .native #signed #quickRoutes .flag{width:17px;height:13px}
+ .native #signed #policyBox .modeOptions button{font-size:12px}
+ #routePanel .lineHeading{gap:8px}
+ #routePanel .lineHeading h3{font-size:14px}
+ #routePanel .text{font-size:12px}
+ #signed #lineTools label{flex:1 1 100%}
+ #signed #lineTools button{flex:auto;justify-content:center}
+ #signed .rateLabel,#signed .flowValue{padding-inline:12px}
+ #signed .ratePanel{padding-top:13px}
+ #signed .sparkArea{height:40px;margin-top:9px}
+}
+@media(max-width:370px){
+ .native #signed #quickRoutes button{display:flex;flex-direction:column;gap:4px}
+ .native #signed #quickRoutes .nodeTime{margin:0}
+ .native #signed #routePanel .lineHeading{gap:4px}
+ .native #signed .accountBar>div{gap:3px}
+ .native #signed .liveStatus{gap:14px;padding:16px}
+ .native #signed .liveStatus h2{font-size:19px}
+ .native #signed #powerLive{width:52px;height:52px}
+}
+#signed .flowTime .flowScope{color:var(--muted);white-space:nowrap}
+#signed #flowStart{display:none}
+#signed #speedCard .flowTime{display:flex}
+@media(max-width:1199px){
+ #signed #speedCard .flowTime{flex-direction:column;align-items:flex-start;gap:0;line-height:1.4;font-size:11px}
+}
+@media(max-width:380px){
+ #signed #speedCard .flowFoot{flex-wrap:wrap;gap:5px}
+ #signed #speedCard .opRadios button{padding-inline:6px}
+ #signed #speedCard #openTests{font-size:12px}
+}
+@supports not (color:color-mix(in srgb,blue,white)){
+ .native #signed{--card-edge:var(--line)}
+ .native #signed #quickRoutes [data-line][aria-pressed=true],.native #signed #nativeRoutes [data-line][aria-pressed=true]{border-color:var(--accent)}
+}

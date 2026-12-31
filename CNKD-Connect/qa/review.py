@@ -130,6 +130,7 @@ member=member.replace('<main id="main">','''<main id="main"><style>
 core=(src/'site.js').read_text(encoding='utf8').split("if(page==='download'||page==='guide')")[0]
 core+=(src/'curve.js').read_text(encoding='utf8')+'\n'
 core+=(src/'network-ui.js').read_text(encoding='utf8')+'\n'+(src/'insights.js').read_text(encoding='utf8')+'\n'
+core+=(src/'connection.js').read_text(encoding='utf8')+'\n'
 app=(src/'account.js').read_text(encoding='utf8')
 app=app[:app.index(' if(!native&&!offline&&window.crypto?.subtle)')]+app[app.index(' onDevice(t=>{'):]
 app=app[:app.index(' async function request(')]+app[app.index(' const errorText='):]

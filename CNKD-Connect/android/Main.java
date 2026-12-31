@@ -24,6 +24,21 @@ public final class Main extends Activity {
     int epoch=-1,selected,gen,permission=-1,policy=2,testing;
     final ExecutorService tests=Executors.newFixedThreadPool(2);
     private JSONArray targets=new JSONArray();
+    private VpnOptions plan;
+    private long stopAt;
+    private final Runnable timer=new Runnable(){
+        public void run(){
+            if(stopAt==0)return;
+            long left=stopAt-SystemClock.elapsedRealtime();
+            if(left>0){main.postDelayed(this,left);return;}
+            disconnect(()->send("stopped","cause","timer"));
+        }
+    };
+    void reportNetwork(){
+        send("network","ready",online&&Tunnel.running,"adapter",online?Tunnel.adapterName():"",
+            "bypassCount",VpnOptions.exclusions(this).size(),
+            "secondsLeft",Math.max(0,(stopAt-SystemClock.elapsedRealtime()+999)/1000));
+    }
     private static final String[] SITES={"","192.0.2.101","192.0.2.102","192.0.2.103"};
     private int nodeTests;
     void nodeTime(int i,int stamp){
@@ -75,7 +90,7 @@ public final class Main extends Activity {
     Device lease;
     final Runnable pulse=this::refreshLease;
     final Handler main=new Handler(Looper.getMainLooper());
-    final Runnable callback=()->main.post(this::update);
+    final Runnable callback=this::update;
     public void onCreate(Bundle saved){
         super.onCreate(saved);
         FrameLayout container=new FrameLayout(this);
@@ -95,7 +110,7 @@ public final class Main extends Activity {
         settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         targets=Tunnel.probeTargets(this);
-        settings.setUserAgentString(settings.getUserAgentString()+" CNKD-Android/1 CNKD-Device/6 CNKD-Update/0.7.7 CNKD-SessionUI/1 CNKD-Routing/1 CNKD-Switch/1 CNKD-Transfer/1 CNKD-NodeRTT/1 CNKD-TTFB/1 CNKD-Probes/"+targets.length());
+        settings.setUserAgentString(settings.getUserAgentString()+" CNKD-Android/1 CNKD-Device/6 CNKD-Network/1 CNKD-Update/0.7.7 CNKD-SessionUI/1 CNKD-Routing/1 CNKD-Switch/1 CNKD-Transfer/1 CNKD-NodeRTT/1 CNKD-TTFB/1 CNKD-Probes/"+targets.length());
         CookieManager.getInstance().setAcceptThirdPartyCookies(view,false);
         view.setWebChromeClient(new WebChromeClient());
         view.setWebViewClient(new WebViewClient(){
@@ -186,9 +201,25 @@ public final class Main extends Activity {
             selected=0;send("ready","nodes",names);return;
         }
         if(names==null||epoch!=msg.optInt("epoch",-2))return;
+        if(action.equals("network")){reportNetwork();return;}
+        if(action.equals("apps")){
+            if(!online&&!waiting&&!switching&&!isFinishing())VpnOptions.choose(this);
+            return;
+        }
+        if(action.equals("timer")){
+            int minutes=msg.optInt("minutes",-1);
+            if(online&&minutes>=0&&minutes<=1440){
+                main.removeCallbacks(timer);
+                stopAt=minutes==0?0:SystemClock.elapsedRealtime()+minutes*60000L;
+                if(stopAt>0)main.post(timer);
+                reportNetwork();
+            }
+            return;
+        }
         if(action.equals("nodeTime")){nodeTime(msg.getInt("index"),msg.getInt("stamp"));return;}
         if(action.equals("latency")){measure(msg.getInt("index"),msg.getInt("stamp"));return;}
         if(action.equals("route")||action.equals("start")){
+            plan=new VpnOptions(this,msg);
             policy=msg.optInt("policy",2);
             if(policy<0||policy>2)throw new JSONException("policy");
         }
@@ -198,7 +229,7 @@ public final class Main extends Activity {
                 send("route","index",selected,"changing",online);
                 if(online){switching=true;main.removeCallbacks(pulse);ticket=msg.getString("ticket");startVpn();}break;
             case "start":ticket=msg.getString("ticket");startVpn();break;
-            case "stop":disconnect();send("stopped");break;
+            case "stop":disconnect(()->send("stopped"));break;
         }
     }
     void scheduleProof(Device active,boolean retry){
@@ -223,7 +254,7 @@ public final class Main extends Activity {
             });}
         });
     }
-    void fetch(final int g,final String challenge,final int node,final int mode){
+    void fetch(final int g,final String challenge,final int node,final int mode,final VpnOptions options){
         Device grant=null;
         try{
             long started=SystemClock.elapsedRealtime();
@@ -231,14 +262,14 @@ public final class Main extends Activity {
             grant=new Device(data.getString("ticket"),node);
             if(!data.optBoolean("ready"))throw new Device.Denied("node_timeout");
             grant.accepted(data,started);
-            String config=Tunnel.build(this,data.getJSONObject("route"),mode);
+            String config=Tunnel.build(this,data.getJSONObject("route"),mode,options);
             final Device obtained=grant;
             main.post(()->{
                 if(g!=gen||isDestroyed()){if(!io.isShutdown())io.execute(obtained::close);return;}
                 if(switching){Tunnel.revoke();switching=false;}
                 send("switchStage","stage","launch","index",selected);
                 lease=obtained;
-                launch(config);
+                launch(config,options);
             });
         }catch(Exception e){
             if(grant!=null){Device failed=grant;if(!io.isShutdown())io.execute(failed::close);}
@@ -253,12 +284,13 @@ public final class Main extends Activity {
             final int g=gen,node=nodes.getInt(selected),mode=policy;
             final String challenge=ticket;ticket=null;
             send("switchStage","stage","node","index",selected);
-            io.execute(()->fetch(g,challenge,node,mode));
+            final VpnOptions options=plan;
+            io.execute(()->fetch(g,challenge,node,mode,options));
         }catch(Exception e){fail("launch");}
     }
-    void launch(String config){
+    void launch(String config,VpnOptions options){
         try{
-            int seq=Tunnel.stage(config);
+            int seq=Tunnel.stage(config,options);
             waiting=true;online=false;
             startForegroundService(new Intent(this,Tunnel.class).putExtra("seq",seq));
             main.postDelayed(()->{if(waiting&&Tunnel.sequence==seq)fail("launch");},15000);
@@ -282,18 +314,23 @@ public final class Main extends Activity {
         if(waiting&&Tunnel.running){
             waiting=false;online=true;scheduleProof(lease,false);if(!online)return;
             send("running","name",names.optString(selected),"port",-1,"policy",policy);
+            reportNetwork();
         }else if(waiting){fail("launch");}
-        else if(online&&!Tunnel.running){disconnect();send("stopped");}
+        else if(online&&!Tunnel.running){releaseLease();send("stopped");}
     }
-    void fail(String reason){disconnect();send("failed","reason",reason);}
-    void disconnect(){
+    void fail(String reason){disconnect(()->send("failed","reason",reason));}
+    void releaseLease(){
+        main.removeCallbacks(timer);stopAt=0;plan=null;
         gen++;switching=waiting=online=false;permission=-1;ticket=null;
         main.removeCallbacks(pulse);
         Device old=lease;lease=null;
         if(old!=null&&!io.isShutdown())io.execute(old::close);
-        Tunnel.revoke();stopService(new Intent(this,Tunnel.class));
     }
-    void clear(){epoch=-1;names=nodes=null;disconnect();}
+    void disconnect(Runnable complete){
+        releaseLease();
+        Tunnel.stop(this,complete);
+    }
+    void clear(){epoch=-1;names=nodes=null;disconnect(()->{});}
     void send(String type,Object... values){
         if(!loaded||isDestroyed()||!HOME.equals(view.getUrl()))return;
         try{
@@ -307,6 +344,10 @@ public final class Main extends Activity {
         // Persist the app's HttpOnly login when the activity leaves the foreground.
         if(!io.isShutdown())io.execute(()->CookieManager.getInstance().flush());
     }
+    @Override protected void onResume(){
+        super.onResume();
+        if(stopAt!=0){main.removeCallbacks(timer);timer.run();}
+    }
     @Override protected void onDestroy(){
         tests.shutdownNow();
         if(Tunnel.notifyPage==callback){Tunnel.notifyPage=null;clear();}
@@ -314,4 +355,3 @@ public final class Main extends Activity {
         view.removeJavascriptInterface("CNKDAndroid");view.destroy();super.onDestroy();
     }
 }
-

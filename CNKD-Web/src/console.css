@@ -1,0 +1,129 @@
+/* Full network controls are available only in hosts implementing the new bridge. */
+body:not(.nextClient) :is(.signalArt,.pulseRing,#powerAction),.desktopOS .phoneOnly,.phoneOS .winOnly{display:none!important}
+body.nextClient #signed{
+ --canvas:#f1f6f8;--ink:#122a3e;--muted:#536b80;--line:#dfe8ed;--surface:#fff;--tint:#dff5f3;--accent:#007b76;
+ --lift:0 3px 12px #083c5910;--card-edge:var(--line);color:var(--ink)
+}
+.night body.nextClient #signed{
+ --canvas:#091321;--ink:#e5f0fc;--muted:#9db3c9;--line:#25354a;--surface:#131f30;--accent:#50e5cd;--tint:#143c42;--green:#64efd2;--lift:none
+}
+body.nextClient #signed .paneBody{color:var(--ink)}
+body.nextClient #signed .insetAccount{background:var(--surface);border-radius:19px}
+body.nextClient #signed .accountBar{border-color:var(--line)}
+body.nextClient #signed :is(.lineHeading,h3,#windowTools,.netRow,#vpnQuick,#stopClock){display:flex;align-items:center;gap:8px}
+body.nextClient #signed h3{margin:0;font-size:15px;font-weight:650}
+body.nextClient #signed h3 .icon{color:var(--accent)}
+body.nextClient #signed .lineHeading,.netRow{justify-content:space-between}
+body.nextClient #signed :is(#captureQuick,#networkPage) .text{font-size:13px;display:inline-flex;align-items:center;gap:4px}
+body.nextClient #signed #pinWindow[aria-pressed=true]{background:var(--tint);color:var(--accent)}
+body.nextClient #signed .liveStatus{
+ --glow:#77cfff;--orb:122px;
+ display:flex;position:relative;isolation:isolate;overflow:hidden;align-items:center;justify-content:center;flex-direction:column;
+ min-height:314px;gap:39px;padding:50px 20px 22px;border-radius:22px;
+ background:radial-gradient(ellipse at 50% 37%,#21508e,#102849 48%,#0a1931 94%);box-shadow:inset 0 0 0 1px #8cd8ff22,0 7px 25px #0a254125
+}
+body.nextClient #signed .liveStatus.online{
+ --glow:#53fada;background:radial-gradient(ellipse at 50% 36%,#0e696b 0,#123654 44%,#0b1d34 78%,#091932)
+}
+body.nextClient #signed .liveStatus .routeArt{opacity:.07;mask-image:linear-gradient(transparent 18%,#000);-webkit-mask-image:linear-gradient(transparent 18%,#000);pointer-events:none}
+body.nextClient #signed .signalArt{position:absolute;inset:0;width:100%;height:100%;stroke:var(--glow);stroke-width:.8;fill:none;opacity:.62;pointer-events:none}
+body.nextClient #signed .liveStatus>div:last-child{position:relative;text-align:center;width:100%;max-width:100%;min-height:58px}
+body.nextClient #signed .liveStatus h2{font-size:21px;letter-spacing:.025em;line-height:1.4}
+body.nextClient #signed .liveStatus p{color:#c2e5f3;margin:4px auto 0;font-size:13px;max-width:100%}
+body.nextClient #signed #runningTimer{display:flex;align-items:center;justify-content:center;color:#abffec;gap:8px;margin-bottom:6px}
+body.nextClient #signed #elapsed{font:600 15px 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.07em}
+body.nextClient #signed .liveStatus #powerLive{
+ display:flex;position:relative;overflow:visible;flex-direction:column;align-items:center;justify-content:center;
+ height:var(--orb);width:var(--orb);margin:0;flex:none;gap:7px;padding:0;border-radius:50%;
+ background:linear-gradient(145deg,#e1f7ff,#73bdff);color:#11305c;border:1px solid white;
+ box-shadow:0 0 0 7px #8ae5ff19,0 0 48px #3998ff91,inset 2px 2px 9px #fff9
+}
+body.nextClient #signed .online #powerLive{
+ color:#033a41;background:linear-gradient(145deg,#bcfff2,#3cedc8 58%,#1dcebe);border-color:#b7ffed;
+ box-shadow:0 0 0 7px #7fffe01a,0 0 52px #00ffd680,inset 2px 2px 9px #effffe9c
+}
+body.nextClient #signed #powerLive .icon{width:36%;height:36%;stroke-width:2.3}
+body.nextClient #signed #powerAction{font-size:14px;font-weight:650}
+body.nextClient #signed #powerLive .pulseRing{position:absolute;inset:-23%;width:146%;height:146%;stroke:var(--glow);stroke-width:1.5;fill:none;pointer-events:none}
+body.nextClient #signed #stopClock{position:absolute;right:16px;top:14px;z-index:2;padding:6px 10px;background:#0b1d34b3;border:1px solid #94daff40;border-radius:24px;font:600 13px 'Segoe UI',sans-serif;color:#befdf4}
+@keyframes sweep{to{stroke-dashoffset:-528}}
+@media(prefers-reduced-motion:no-preference){
+ body.nextClient:not(.quiet) .online .orbit{animation:sweep 24s linear infinite}
+ body.nextClient:not(.quiet) .liveStatus[aria-busy=true] .orbit{animation:sweep 2s linear infinite}
+}
+#signed #captureQuick{display:grid;gap:11px;align-content:center}
+#signed :is(#captureQuick,#networkPage) small{font-size:12px;color:var(--muted);line-height:1.6}
+#signed .captureChoices,#signed .timerChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:13px;background:var(--canvas)}
+#signed .captureChoices button,#signed .timerChoices button,#signed #vpnQuick{
+ min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 2px;color:var(--muted);background:none;font-size:13px;border-radius:10px
+}
+#signed .captureChoices button[aria-pressed=true],#signed .timerChoices button:enabled:hover{
+ border:0;background:var(--surface);color:var(--accent);font-weight:650;box-shadow:0 1px 6px #081e4219
+}
+#signed .captureChoices button:disabled{cursor:default;opacity:1}
+#signed #vpnQuick{color:var(--accent);background:var(--tint);width:100%;padding:11px}
+#signed #vpnSummary{margin-left:auto;font-size:12px}
+#signed #networkPage,#signed .netStack,#signed .netColumns{display:grid;gap:16px;min-width:0;align-content:start}
+#signed #networkPage article{display:grid;align-content:start;gap:14px;min-width:0}
+#signed .netColumns{grid-template-columns:repeat(2,minmax(0,1fr))}
+#signed #networkPage p,#signed #netDetail{font-size:13px;margin:0;line-height:1.7;color:var(--muted)}
+#signed .networkReadings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:17px 20px;background:var(--canvas);border-radius:14px}
+.phoneOS #signed .networkReadings{grid-template-columns:repeat(3,minmax(0,1fr))}
+#signed .networkReadings b{display:block;margin-top:4px;overflow-wrap:anywhere;font-size:17px;font-weight:600}
+#signed #netCurrent,#signed #timeLeft{color:var(--accent)}
+#signed #netPower{flex-shrink:0;min-width:108px;background:var(--accent);color:var(--surface);padding:11px 16px}
+#signed #networkPage .netRow{font-size:14px;min-height:48px;border-top:1px solid var(--line);padding-top:12px}
+#signed #networkPage :is(select,textarea){font:inherit;font-size:14px;color:var(--ink);padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:var(--canvas)}
+#signed #networkPage select{min-width:150px}
+#signed #networkPage textarea{width:100%;resize:vertical;margin:12px 0 6px}
+#signed #networkPage :is(select,textarea):disabled{opacity:.65}
+#signed #networkPage .timerChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
+#signed .netSession #netDetail{flex:1;min-width:125px}
+#signed #networkPage #netNotice{color:var(--ink);background:var(--tint);border-radius:10px;padding:10px}
+#signed #pickApps{margin-top:13px}
+@media(min-width:821px){
+ body.nextClient #signed .accountLayout:not(.compact) nav{background:#0c1e33;padding:24px 14px;gap:7px;border:none}
+ body.nextClient #signed .accountLayout:not(.compact) nav button{color:#b7cce0;border-radius:13px}
+ body.nextClient #signed .accountLayout:not(.compact) nav button:hover{background:#213957}
+ body.nextClient #signed .accountLayout:not(.compact) nav button[aria-pressed=true]{background:#5fe5ce;color:#092739;box-shadow:0 4px 12px #02101e40}
+ body.nextClient #signed .accountLayout nav [data-pane="2"]:before{border-color:#32485f}
+ body.nextClient #signed .accountLayout nav [data-pane="7"]{order:0}
+}
+@media(min-width:1030px){
+ body.nextClient #signed .paneBody [data-section="0"]:has(#routePanel:not([hidden])):has(#speedCard:not([hidden])){
+  grid-template-columns:minmax(0,1.28fr) minmax(355px,1fr);grid-template-rows:auto auto auto auto;gap:15px
+ }
+ body.nextClient #signed .paneBody [data-section="0"]:has(#routePanel:not([hidden])):has(#speedCard:not([hidden]))>.liveStatus{grid-area:1/1/3/2;--orb:146px;gap:48px}
+ body.nextClient #signed .paneBody [data-section="0"]>#captureQuick{grid-area:1/2/2/3}
+ body.nextClient #signed .paneBody [data-section="0"]:has(#routePanel:not([hidden])):has(#speedCard:not([hidden]))>#routePanel{grid-area:2/2/3/3}
+ body.nextClient #signed .paneBody [data-section="0"]:has(#routePanel:not([hidden])):has(#speedCard:not([hidden]))>#speedCard{grid-area:3/1/4/2}
+ body.nextClient #signed .paneBody [data-section="0"]:has(#routePanel:not([hidden])):has(#speedCard:not([hidden]))>#policyBox{grid-area:3/2/4/3}
+ body.nextClient #signed .paneBody [data-section="0"]:has(#localAccess:not([hidden]))>#memberQuick{grid-area:4/1/5/2}
+ body.nextClient #signed .paneBody [data-section="0"]:has(#localAccess:not([hidden]))>#localAccess{grid-area:4/2/5/3}
+}
+@media(max-width:1029px){
+ body.nextClient #signed .paneBody [data-section="0"]:has(#routePanel:not([hidden])):has(#speedCard:not([hidden])){display:flex;flex-direction:column;align-items:stretch;gap:13px}
+ body.nextClient #signed #captureQuick{order:-1}
+ body.nextClient #signed .liveStatus{order:-2}
+ #signed .netColumns{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+ body.nextClient #signed .liveStatus{--orb:98px;min-height:245px;padding:36px 12px 14px;gap:30px}
+ body.nextClient #signed .liveStatus h2{font-size:18px}
+ body.nextClient #signed .liveStatus p{font-size:12px;margin-top:2px}
+ body.nextClient #signed #runningTimer{font-size:11px;margin-bottom:4px}
+ body.nextClient #signed #captureQuick{gap:8px}
+ body.nextClient #signed #captureNote{display:none}
+ body.nextClient #signed #powerAction{font-size:12px}
+ body.nextClient #signed #stopClock{top:8px;right:8px;font-size:11px;padding:4px;gap:3px}
+ body.nextClient #signed #networkPage article{gap:11px}
+ #signed .networkReadings{grid-template-columns:1fr 1fr;padding:12px;gap:10px}
+ #signed .networkReadings b{font-size:13px}
+ #signed #networkPage,#signed .netStack,#signed .netColumns{gap:12px}
+ #signed .timerChoices button,#signed .captureChoices button{font-size:12px;gap:4px}
+ body.nextClient #signed #windowTools{display:none}
+}
+@media(max-width:390px){
+ #signed .timerChoices button{font-size:11px}
+ #signed .captureChoices button{flex-direction:column}
+}
