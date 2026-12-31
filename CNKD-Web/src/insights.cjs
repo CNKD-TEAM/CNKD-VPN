@@ -12,7 +12,7 @@ module.exports=(ic,iconFor)=>{
  const traffic=`<article class="insetAccount" id="speedCard" hidden>
   <div id="flowPlot" tabindex="0" role="group" aria-label="实时流量，左右方向键查看采样">
   ${['Down','Up'].map((n,i)=>`<div class="ratePanel flow${n}">
-   <div class="rateLabel">${ic(i?'ArrowUpRight':'ArrowDownLeft',17)}${i?'上传速度':'下载速度'}</div>
+   <div class="rateLabel">${ic(i?'ArrowUpRight':'ArrowDownLeft',17)}${i?'上传速度':'下载速度'}<small id="peak${n}"></small></div>
    <b class="flowValue" id="rate${n}">—</b>
    <div class="sparkArea"><svg viewBox="0 0 640 100" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="flow${n}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="6" y2="100" class="flow${n}"><stop stop-color="currentColor" stop-opacity=".27"/><stop offset=".65" stop-color="currentColor" stop-opacity=".13"/><stop offset="1" stop-color="currentColor" stop-opacity=".012"/></linearGradient></defs>
@@ -23,7 +23,7 @@ module.exports=(ic,iconFor)=>{
   <output id="flowCursor" hidden><time></time><b class="flowDown"></b><b class="flowUp"></b></output></div>
   <div class="flowFoot">
    <div class="opRadios" aria-label="采样窗口">${[60,300].map(n=>`<button data-range="${n}" aria-pressed="${n===60}">${n/60} 分钟</button>`).join('')}</div>
-   <div class="flowTime" title="账号全部设备 · 约 6 秒更新"><span id="flowStart"></span><span id="flowStatus"></span></div>
+   <div class="flowTime" title="账号全部设备 · 约 6 秒更新"><span class="flowScope">全部设备</span><span id="flowStart"></span><span id="flowStatus"></span></div>
    <button class="text" id="openTests" hidden><span id="openTestLabel">应用延迟</span> ${ic('ChevronRight',16)}</button></div></article>`
  const tests=`<section data-section="6" hidden>
   <article class="insetAccount" id="testHead">

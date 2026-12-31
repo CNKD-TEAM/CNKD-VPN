@@ -130,6 +130,39 @@ class Test {
    }finally{root.DeleteSubKey(ProxySession.Receipt,false);root.DeleteSubKey(ProxySession.Settings,false);root.DeleteSubKey(ProxySession.Fixture,false);}
  }
 #endif
+ static async Task VerifyCapture(Network n){
+   foreach(var stack in new[]{"mixed","system","gvisor"}){
+     n.Plan=new CapturePlan(true,stack,1400,"google",new[]{"sample.exe"});
+     var payload=n.Config();
+     Check(payload.Contains("PROCESS-NAME,sample.exe,DIRECT")&&payload.Contains("8.8.4.4")&&
+       payload.Contains(n.Plan.Adapter)&&payload.Contains(Device.Origin+"/32")&&!payload.Contains("external-controller"));
+     var dir=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"CNKD-check-"+Guid.NewGuid().ToString("N")));
+     try{
+       using(var p=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+         Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"mihomo.exe"),"-t -d \""+dir.FullName+"\" -f -"){
+           CreateNoWindow=true,UseShellExecute=false,RedirectStandardInput=true,WorkingDirectory=dir.FullName})){
+         var bytes=System.Text.Encoding.UTF8.GetBytes(payload);
+         using(var input=p.StandardInput.BaseStream)input.Write(bytes,0,bytes.Length);
+         if(!p.WaitForExit(12000)){p.Kill();throw new TimeoutException();}
+         Check(p.ExitCode==0);
+       }
+     }finally{dir.Delete(true);}
+   }
+   if(!CapturePlan.Elevated){
+     bool refused=false;
+     try{await n.Start(CancellationToken.None);}catch(UnauthorizedAccessException){refused=true;}
+     Check(refused&&!n.Running);
+   }
+   foreach(Action invalid in new Action[]{()=>new CapturePlan(true,"other"),()=>new CapturePlan(true,"system",1600),
+     ()=>new CapturePlan(true,null,1300,"unknown"),()=>new CapturePlan(true,null,1300,null,new[]{"one,DIRECT.exe"})}){
+     bool refused=false;
+     try{invalid();}catch(InvalidDataException){refused=true;}
+     Check(refused);
+   }
+   n.Plan=new CapturePlan();
+   Check(!n.Config().Contains("\"tun\""));
+   Console.WriteLine("PASS Mihomo -t on 3 TUN stacks, invalid options, loopback-only default, privilege guard (no adapter created)");
+ }
  static async Task Run(){
 #if PROXY_FIXTURE
    VerifyTemporaryProxy();
@@ -155,6 +188,7 @@ class Test {
      var reply=serializer.Deserialize<Device.Response>(serializer.Serialize(new {route=sample}));
      n.Parse(serializer.Serialize(new {proxies=new[]{reply.route}}));
      Check(n.Name==sample.name);
+     await VerifyCapture(n);
      n.Parse(doc);
      Check(n.Names.Length==2);
      n.Select(1);

@@ -40,6 +40,20 @@ if(page==='app'){
  const desc={exhausted:'本周期额度已用完，续费或兑换后可恢复。',suspended:'服务已暂停，请联系管理员。',review:'申请已提交。审批通过后，系统会自动同步会员状态。',declined:'本次申请未获通过。如需复审，请联系管理员，无需重新授权。',pending:'注册审批已通过，请兑换套餐或联系管理员开通。',expired:'请联系管理员核对续期状态。',awaiting_config:'服务已开通，等待分配个人配置。',active:android?'配置就绪，连接时请确认 VPN 授权。':native?'配置就绪，启动后仅监听本机。':'使用青阳客户端登录并连接，网页不提供订阅链接。'}
  const show=id=>{all('[data-step]').forEach(k=>k.hidden=k.dataset.step!==id);feedback.textContent=''}
  const prefKey=()=>`cnkd-choice-${session?.account||'none'}`
+ // Route names and list positions can change between syncs. Only retain the
+ // node ID confirmed by a successful connection, never a lease or credentials.
+ const lastRouteKey=()=>'cnkd-last-route-'+session.account
+ function lastRoute(){
+  try{
+   const id=Number(localStorage.getItem(lastRouteKey()))
+   return Number.isSafeInteger(id)&&id>0?id:null
+  }catch{return null}
+ }
+ function rememberRoute(id){
+  if(!Number.isSafeInteger(id)||id<=0)return
+  try{localStorage.setItem(lastRouteKey(),String(id))}
+  catch{message('本机无法保存上次连接的线路。')}
+ }
  const remember=i=>{try{localStorage.setItem(prefKey(),String(i))}catch{}choose('startup',i)}
  const choice=()=>{try{return Number(localStorage.getItem(prefKey())||0)}catch{return 0}}
  const proxyKey=()=>prefKey()+'-system'
@@ -54,10 +68,17 @@ if(page==='app'){
  $('#proxyPref').onclick=()=>rememberProxy(!useProxy())
  const insights=networkInsights({native,capable:modern&&navigator.userAgent.includes('CNKD-Routing/1'),android,
   send:m=>post({...m,epoch:serial}),openTests:()=>section(6),change:()=>startLease(selected,true,$('#toggleProxy').dataset.on==='1')})
- let promptSystem=false,afterSelection=-1,systemTimer=0
+ let promptSystem=false,afterSelection=-1,restoreTo=-1,systemTimer=0
  const narrow=matchMedia('(max-width:820px)')
  const layout=$('.accountLayout'),pane=i=>$('[data-pane="'+i+'"]'),panel=i=>$('[data-section="'+i+'"]')
  let currentPane=0,hasTests=false,compact=null
+ const enhanced=modern&&navigator.userAgent.includes('CNKD-Network/1')
+ const control=networkConsole({enabled:enhanced,android,send:m=>post({...m,epoch:serial}),open:()=>section(7),connect,useProxy,rememberProxy})
+ if(enhanced){
+  $('span',pane(0)).textContent='连接'
+  $('span',pane(1)).textContent='线路'
+  pane(2).before(pane(7))
+ }
  function arrange(){
   const small=android||narrow.matches
   const waiting=['review','declined'].includes(session?.profile.status)
@@ -70,7 +91,7 @@ if(page==='app'){
    pane(small?2:5).before(pane(4))
    panel(small?5:4).append($('#planExtras'))
   }
-  const visible=n=>(!waiting||n===0||n===2)&&(n!==6||hasTests)
+  const visible=n=>(!waiting||n===0||n===2)&&(n!==6||hasTests)&&(n!==7||enhanced&&session?.profile.status==='active')
   if(!visible(currentPane))currentPane=0
   const active=group(currentPane)
   const last=layout.dataset.currentPanel
@@ -90,7 +111,7 @@ if(page==='app'){
  }
  narrow.addEventListener('change',arrange)
  function section(i){
-  currentPane=Number(i);arrange()
+  currentPane=Number(i);arrange();if(currentPane===7)control.refresh()
   if(!panel(5).hidden&&session){showNodes();if(!offline&&Date.now()-receivedAt>5000)meter()}
   if($('#signed').hidden)return
   const anchor=compact&&(currentPane===6?$('#testHead'):currentPane===5?panel(5):null)
@@ -98,7 +119,7 @@ if(page==='app'){
   else if(layout.getBoundingClientRect().top<0)$('#signed').scrollIntoView({block:'start',behavior:'instant'})
  }
  const display=(id,v)=>{$('#'+id).textContent=v}
- $('#loginTheme').onclick=()=>toggle.click()
+ $('#deskTheme').onclick=$('#loginTheme').onclick=()=>toggle.click()
  all('[data-postcard]').forEach(b=>b.onclick=()=>{
   $('.postcard').dataset.city=b.dataset.postcard
   choose('postcard',b.dataset.postcard)
@@ -134,7 +155,7 @@ if(page==='app'){
   display('listenAddress',address)
   $('#localAccess').hidden=$('#copyLine').hidden=android||!port
   $('#runningTimer').hidden=!port
-  $('#systemMode').hidden=$('#systemHint').hidden=!port||!systemCapable
+  $('#systemMode').hidden=$('#systemHint').hidden=!port||!systemCapable||control.isTun()
   $('#powerLive').setAttribute('aria-pressed',String(!!port))
   if(!port){clearTimeout(systemTimer);$('#toggleProxy').disabled=false;display('systemHint','已提供本机地址。启用系统代理后，跟随系统设置的应用也会走青阳。');$('#toggleProxy').setAttribute('aria-checked','false');$('#toggleProxy').title='为本次连接启用';$('#toggleProxy').dataset.on='0'}
   $('.liveStatus').classList.toggle('online',!!port)
@@ -147,50 +168,145 @@ if(page==='app'){
   tick();clockId=setInterval(tick,1000)
  }
  const rttEnabled=modern&&navigator.userAgent.includes('CNKD-NodeRTT/1')
- let rttSeq=0,rttTimer
+ $('#checkPreferences').hidden=!rttEnabled
+ const checkKey=()=>prefKey()+'-check'
+ function autoCheck(){
+  try{return rttEnabled&&localStorage.getItem(checkKey())==='yes'}catch{return false}
+ }
+ $('#checkPref').onclick=()=>{
+  try{localStorage.setItem(checkKey(),autoCheck()?'no':'yes')}catch{message('无法保存测速设置')}
+  $('#checkPref').setAttribute('aria-checked',String(autoCheck()))
+ }
+ let rttSeq=0,rttTimer,expiryTimer,best=-1,starredOnly=false,byDelay=false
+ const measurements=new Map()
+ let stars=new Set()
+ const lineId=i=>session?.profile.routes?.[i]?.id
+ const starsKey=()=>prefKey()+'-stars'
+ function recordActivity(label,detail){
+  if(!modern||!session)return
+  const row=document.createElement('li'),time=document.createElement('time'),title=document.createElement('b'),extra=document.createElement('span')
+  time.textContent=new Date().toLocaleTimeString('zh-CN',{hour12:false})
+  title.textContent=label;extra.textContent=detail
+  row.append(time,title,extra)
+  const list=$('#activityLog')
+  list.prepend(row)
+  if(list.children.length>20)list.lastChild.remove()
+  $('#activityCard').hidden=false
+ }
+ $('#clearActivity').onclick=()=>{$('#activityLog').replaceChildren();$('#activityCard').hidden=true}
+ function updateLineList(){
+  const query=$('#lineQuery').value.trim().toLowerCase()
+  const rows=all('#nativeRoutes .lineEntry')
+  let count=0
+  for(const row of rows){
+   const i=+row.dataset.index,star=stars.has(lineId(i)),button=$('.starLine',row)
+   setPressed(button,star)
+   button.title=(star?'取消收藏 ':'收藏 ')+lines[i]
+   button.setAttribute('aria-label',button.title)
+   row.hidden=starredOnly&&!star||!(lines[i]+' '+(regions[regionFromName(lines[i])]||'')).toLowerCase().includes(query)
+   if(!row.hidden)count++
+   const ms=measurements.get(i)
+   row.style.order=byDelay?(ms>0?ms:999999):star?0:1
+  }
+  $('#lineEmpty').hidden=count>0||!rows.length
+  display('lineEmpty',query?'没有匹配的线路，请更换关键词。':'还没有收藏，点击线路旁的星标添加。')
+ }
+ $('#lineQuery').oninput=updateLineList
+ $('#starFilter').onclick=e=>{starredOnly=!starredOnly;setPressed(e.currentTarget,starredOnly);updateLineList()}
+ $('#delaySort').onclick=e=>{
+  byDelay=!byDelay;setPressed(e.currentTarget,byDelay);updateLineList()
+  if(byDelay&&!measurements.size&&!rttPending.size)$('#nodeCheck').click()
+ }
+ function refreshChecks(){
+  const locked=$('.liveStatus').getAttribute('aria-busy')==='true',pending=rttPending.size>0
+  for(const el of [$('#nodeCheck'),$('#quickCheck')]){
+   el.disabled=locked||pending
+   el.hidden=!rttEnabled||!lines.length
+  }
+  $('#delaySort').hidden=!rttEnabled
+  $('#delaySort').disabled=locked
+  $('#quickCheck span').textContent=pending?'检测中':'测延迟'
+  $('.bestRow').hidden=!rttEnabled||!lines.length
+  $('#useBest').hidden=best<0||best===selected||pending
+  $('#useBest').disabled=locked
+  display('bestNote',pending?'正在检测，剩余 '+rttPending.size+' 条':best>=0?
+   (best===selected?'当前延迟最低':'最低延迟 · '+lines[best])+' · '+measurements.get(best)+' ms':
+   measurements.size?'暂无响应，请稍后重测':'测延迟后可选择最快线路')
+ }
+ function showDelay(el,i){
+  const ms=measurements.get(i),pending=rttPending.has(i)
+  el.dataset.state=pending?'waiting':ms===undefined?'idle':ms>0?ms<100?'fast':ms<220?'normal':'slow':'miss'
+  el.textContent=pending?'检测中':ms===undefined?'未检测':ms>0?ms+' ms':'无响应'
+ }
+ function drawDelays(){
+  for(const el of all('[data-line] .nodeTime'))showDelay(el,+el.parentElement.dataset.line)
+  updateLineList();refreshChecks()
+ }
+ function invalidateDelays(){
+  clearTimeout(expiryTimer);measurements.clear();best=-1
+  $('#nodeNote').hidden=true
+ }
+ $('#useBest').onclick=()=>{if(best>=0&&!rttPending.size)selectLine(best)}
  const rttPending=new Set()
  function resetRTT(){
   ++rttSeq;clearTimeout(rttTimer);rttPending.clear()
-  $('#nodeCheck').disabled=false;$('#nodeCheck').hidden=!rttEnabled||!lines.length
-  $('#nodeNote').hidden=true
+  invalidateDelays()
+  $('#lineTools').hidden=!lines.length
+  try{stars=new Set(JSON.parse(localStorage.getItem(starsKey())||'[]'))}catch{stars=new Set()}
+  refreshChecks()
  }
  function finishRTT(i,ms){
   if(!rttPending.delete(i))return
-  const out=$('#nativeRoutes [data-line="'+i+'"] .nodeTime')
-  if(out){
-   out.dataset.state=ms>0?ms<100?'fast':ms<220?'normal':'slow':'miss'
-   out.textContent=ms>0?ms+' ms':'无响应'
-  }
+  measurements.set(i,ms)
   if(!rttPending.size){
-   clearTimeout(rttTimer);$('#nodeCheck').disabled=switchingTo>=0
-   display('nodeNote','节点往返延迟 · '+new Date().toLocaleTimeString('zh-CN'))
+   clearTimeout(rttTimer)
+   // Prefer the active line on ties. Never switch without an explicit click.
+   best=[...measurements].filter(([,ms])=>ms>0).sort(([a,x],[b,y])=>x-y||Number(b===selected)-Number(a===selected)||a-b)[0]?.[0]??-1
+   display('nodeNote','节点往返延迟 · '+new Date().toLocaleTimeString('zh-CN')+' · 2 分钟后过期')
+   expiryTimer=setTimeout(()=>{invalidateDelays();drawDelays()},120000)
   }
+  drawDelays()
  }
- $('#nodeCheck').onclick=()=>{
-  if(!rttEnabled||!synced||!lines.length||rttPending.size||switchingTo>=0)return
+ $('#quickCheck').onclick=$('#nodeCheck').onclick=()=>{
+  if(!rttEnabled||!synced||!lines.length||rttPending.size||$('#powerLive').disabled)return
   const stamp=++rttSeq
-  $('#nodeCheck').disabled=true;$('#nodeNote').hidden=false
+  invalidateDelays()
+  $('#nodeNote').hidden=false
   display('nodeNote','正在检测 '+lines.length+' 条线路…')
-  const targets=all('#nativeRoutes .nodeTime')
-  targets.forEach((el,index)=>{
-   el.textContent='检测中';el.dataset.state='waiting';rttPending.add(index)
-  })
-  targets.forEach((_,index)=>post({action:'nodeTime',epoch:serial,stamp,index}))
+  lines.forEach((_,i)=>rttPending.add(i))
+  drawDelays()
   rttTimer=setTimeout(()=>{if(stamp===rttSeq)for(const i of [...rttPending])finishRTT(i,-1)},12500)
+  lines.forEach((_,index)=>post({action:'nodeTime',epoch:serial,stamp,index}))
  }
  function detailedLine(i){
-  const b=lineButton(i)
-  if(rttEnabled){const el=document.createElement('small');el.className='nodeTime';el.textContent='未检测';b.append(el)}
-  return b
+  const row=document.createElement('div'),star=$('#starTemplate').content.firstElementChild.cloneNode(true)
+  row.className='lineEntry';row.dataset.index=i
+  star.onclick=()=>{
+   const key=lineId(i)
+   if(key==null)return
+   if(stars.has(key))stars.delete(key);else stars.add(key)
+   try{localStorage.setItem(starsKey(),JSON.stringify([...stars]))}catch{message('收藏仅在当前页面生效')}
+   if(!$('#powerLive').disabled)paintRoutes(selected)
+   else updateLineList()
+  }
+  row.append(lineButton(i),star)
+  return row
+ }
+ function selectLine(i){
+  if(i===selected||!synced||$('#powerLive').disabled||!lines[i])return
+  if(running)startLease(i,true,$('#toggleProxy').dataset.on==='1')
+  else{lockRoutes(true);post({action:'route',index:i,epoch:serial})}
  }
  function lineButton(i){
-  const btn=document.createElement('button')
-  btn.innerHTML=regionFlag(regionFromName(lines[i]));btn.append(lines[i]);setPressed(btn,selected===i);btn.dataset.line=i
-  btn.onclick=()=>{
-   if(i===selected||!synced)return
-   if(running)startLease(i,true,$('#toggleProxy').dataset.on==='1')
-   else{lockRoutes(true);post({action:'route',index:i,epoch:serial})}
+  const btn=document.createElement('button'),name=document.createElement('span')
+  btn.innerHTML=regionFlag(regionFromName(lines[i]))
+  name.className='lineName';name.textContent=lines[i];btn.append(name)
+  btn.title=lines[i];setPressed(btn,selected===i);btn.dataset.line=i
+  if(rttEnabled){
+   const el=document.createElement('small');el.className='nodeTime'
+   showDelay(el,i);btn.append(el)
   }
+  btn.onclick=()=>selectLine(i)
   return btn
  }
  let switchingTo=-1,stageTimer,startingLocal=false
@@ -218,23 +334,25 @@ if(page==='app'){
  function lockRoutes(value){
   if(!value)endStep()
   $('#toggleProxy').disabled=!!value
-  $('#nodeCheck').disabled=!!value||rttPending.size>0
   $('.liveStatus').setAttribute('aria-busy',String(!!value))
-  insights.lock(value)
+  refreshChecks();insights.lock(value)
   all('[data-line]').forEach(b=>b.disabled=value)
   $('#powerLive').disabled=value||!synced
   $('#reloadConfig').disabled=value
+  control.state(running,value,synced)
  }
  function paintRoutes(i){
   selected=i;cityFor(lines[i])
-  const list=lines.map((v,k)=>k).slice(0,3)
+  const list=lines.map((v,k)=>k).sort((a,b)=>Number(stars.has(lineId(b)))-Number(stars.has(lineId(a)))).slice(0,3)
   if(!list.includes(i))list[2]=i
   $('#quickRoutes').replaceChildren(...list.map(lineButton))
+  drawDelays()
   $('#routePanel').hidden=!lines.length
   choose('line',i)
  }
  function resetRoutes(){
-  attempt=null
+  attempt=null;restoreTo=-1
+  insights.undo()
   insights.connected(null)
   lines=[];resetRTT();selected=0;afterSelection=-1;promptSystem=false;cityFor();showRunning(0)
   $('#routePanel').hidden=true
@@ -248,6 +366,7 @@ if(page==='app'){
   catch{display('memberNote','请手动复制本机地址 '+address)}
  }
  function systemStatus(on,note){
+  control.system(on)
   clearTimeout(systemTimer);$('#toggleProxy').disabled=false
   display('liveDesc',lines[selected]+(on?' · 系统代理已开启':' · 仅本机端口'))
   $('#toggleProxy').dataset.on=on?'1':'0'
@@ -276,6 +395,12 @@ if(page==='app'){
   if(running&&!confirm('重新加载会停止当前本机代理，并按你的偏好重新连接。要继续吗？'))return
   section(0);sync('config',{},true)
  }
+ function clearRoutePreferences(){
+  $('#clearActivity').click()
+  $('#lineQuery').value=''
+  starredOnly=byDelay=false
+  for(const el of [$('#starFilter'),$('#delaySort')])setPressed(el,false)
+ }
  function clearSession(){
   if(webTransfer)webTransfer.abort()
   pauseRestore()
@@ -283,8 +408,9 @@ if(page==='app'){
   $('#resumeBanner').hidden=true;$('#loginRail').hidden=true;$('#login').disabled=exitRequested()||exiting;$('#retryLogout').hidden=true
   recovered=false;retries=0
   insights.clear()
+  clearRoutePreferences()
   serial++;clearInterval(poll);clearInterval(pairClock);display('pairNumber','');$('#pin').value='';clearInterval(refresh);post({action:'clear'})
-  paired='';running=synced=hasTests=false;session=null;refresh=poll=null;resetRoutes()
+  paired='';running=synced=hasTests=false;session=null;refresh=poll=null;control.configure(null);resetRoutes()
   for(const id of ['displayName','accountRef','syncStatus','reviewTime','reviewResult','memberNote','profileInfo'])display(id,'')
   $('#nativeRoutes').replaceChildren();$('#myDevices').replaceChildren();$('#devicesPanel').hidden=true
   $('#cardCode').value=''
@@ -296,13 +422,22 @@ if(page==='app'){
   for(const id of ['quickUsed','quickLeft','perRoute','meterNote'])display(id,'')
   ask.close();$('#signed').hidden=true;$('#visitor').hidden=false;show('login');section(0)
  }
- function promptConnect(){
+ function finishRestore(missing=false){
+  restoreTo=-1
+  lockRoutes(false)
+  control.refresh()
+  const restored=lineId(selected)===lastRoute()
+  display('liveDesc',missing?'上次线路已不可用，请重新选择':(restored?'上次连接 · ':'已选择 ')+lines[selected])
+  if(autoCheck())$('#quickCheck').click()
+  promptConnect(missing)
+ }
+ function promptConnect(missing){
   if(!modern||!session||session.profile.status!=='active'||!synced||running)return
-  if(choice()===1){connect();return}
+  if(choice()===1&&!missing){connect();return}
   if(choice()===2)return
   updateAskLine();insights.ask()
-  $('#askProxy').checked=systemCapable&&proxyChoice()!=='no'
-  display('askDesc',android?'首次连接需要 Android VPN 授权。':systemCapable?'选择线路和连接方式，随后验证本机。':'请选择本次连接的线路。')
+  $('#askProxy').checked=systemCapable&&!control.isTun()&&proxyChoice()!=='no'
+  display('askDesc',missing?'上次连接的线路已不可用，请确认新线路后再连接。':android?'首次连接需要 Android VPN 授权。':control.isTun()?'将使用虚拟网卡接管 IPv4 流量，请先关闭其他 VPN。':systemCapable?'选择线路和连接方式，随后验证本机。':'请选择本次连接的线路。')
   $('#remember').checked=false
   if(!ask.open)ask.showModal()
  }
@@ -314,6 +449,13 @@ if(page==='app'){
  function startLease(index,changing=false,system=false){
   const node=session?.profile.routes?.[index]?.id
   if(!node||!modern||attempt||switchingTo>=0)return
+  if(!control.checkApps()){insights.undo();return}
+  if(!control.canStart()){
+   insights.undo()
+   display('liveTitle','虚拟网卡需要管理员权限')
+   display('liveDesc','请以管理员身份重新启动，或切换到系统代理。')
+   return
+  }
   promptSystem=systemCapable&&system
   lockRoutes(true)
   display('liveTitle',changing?'正在切换线路':'正在验证设备')
@@ -331,7 +473,7 @@ if(page==='app'){
    if(grant.node!==node||!grant.nonce)throw Error('device_response')
    a.waiting=true
    switchStep(index,'node')
-   post({action:changing?'route':'start',epoch,index,ticket:grant.nonce,policy,...(autoProxy?{systemProxy:!!system}:{})})
+   post({action:changing?'route':'start',epoch,index,ticket:grant.nonce,policy,...(autoProxy?{systemProxy:!!system&&!control.isTun()}:{}),...control.options()})
   }catch(e){
    if(!stillCurrent(a))return
    if(!a.retried&&(e.message==='authorization_required'||e.message==='unavailable'||e.message==='busy'||['TypeError','TimeoutError','AbortError'].includes(e.name))){
@@ -343,8 +485,9 @@ if(page==='app'){
     return
    }
    attempt=null;promptSystem=false;insights.undo();lockRoutes(false)
+   control.failure(reasons[e.message]||'暂时无法连接，请重试。')
    display('liveTitle',running?'原线路仍在运行':'暂时无法连接')
-   display('liveDesc',errorText(e))
+   display('liveDesc',errorText(e));recordActivity('验证失败',errorText(e))
    $('#profileInfo').dataset.error='true';display('profileInfo',errorText(e))
    if(e.message==='authorization_required')await sync()
   }
@@ -352,16 +495,16 @@ if(page==='app'){
  function connect(){
   if(!modern||!session||session.profile.status!=='active'||!synced)return
   if(!running){startLease(selected,false,useProxy());return}
-  lockRoutes(true);display('liveTitle','正在停止')
+  lockRoutes(true);display('liveTitle','正在断开');display('liveDesc',android?'正在关闭 VPN 服务…':control.isTun()?'正在关闭虚拟网卡…':'正在关闭本机代理…')
   post({action:'stop',epoch:serial})
  }
  $('#powerLive').onclick=connect
  $('#openClient').onclick=()=>{section(0);$('#builds').scrollIntoView({block:'center'})}
  function finishPrompt(now){
   if(now)insights.pick()
-  const enable=systemCapable&&$('#askProxy').checked
+  const enable=systemCapable&&!control.isTun()&&$('#askProxy').checked
   const index=$('#askLine').selectedIndex
-  if($('#remember').checked){remember(now?1:2);rememberProxy(enable)}
+  if($('#remember').checked){remember(now?1:2);if(!control.isTun())rememberProxy(enable)}
   ask.close()
   if(!now||running||!synced||index<0||!session)return
   if(index===selected){startLease(index,false,enable);return}
@@ -420,27 +563,44 @@ if(page==='app'){
   if(m.type==='switchStage'){if(m.index===switchingTo&&['launch','node'].includes(m.stage))switchStep(m.index,m.stage);return}
   if(m.type==='nodeTime'){if(m.stamp===rttSeq&&Number.isInteger(m.ms))finishRTT(m.index,m.ms);return}
   if(m.type==='latency'){insights.result(m);return}
+  if(m.type==='network'){control.report(m);return}
   if(m.type==='system'){if(running)systemStatus(m.on,m.note);return}
   if(m.type==='routes'){
-   lines=m.nodes; if(running)display('liveDesc',lines[m.index]+($('#toggleProxy').dataset.on==='1'?' · 系统代理已开启':''))
+   lines=m.nodes; if(running)display('liveDesc',lines[m.index]+(control.isTun()?' · TUN / IPv4':$('#toggleProxy').dataset.on==='1'?' · 系统代理已开启':''))
    resetRTT();$('#nativeRoutes').classList.toggle('withRTT',rttEnabled);$('#nativeRoutes').replaceChildren(...lines.map((v,i)=>detailedLine(i)))
    paintRoutes(m.index);lockRoutes(false);if(ask.open)updateAskLine()
+   if(autoCheck())$('#quickCheck').click()
    display('profileInfo','已同步 '+lines.length+' 条线路')
    display('syncStatus',new Date().toLocaleTimeString('zh-CN'))
    if(!running)display('liveDesc','已选择 '+lines[m.index])
    return
   }
   if(m.type==='ready'){
+   if(synced)return
    synced=true;$('#powerLive').disabled=false
    display('liveTitle','配置就绪');display('syncStatus',new Date().toLocaleTimeString('zh-CN'))
    display('profileInfo',`配置版本 ${session.profile.revision}　·　${m.nodes.length} 条线路`)
    lines=m.nodes;selected=0
    resetRTT();$('#nativeRoutes').classList.toggle('withRTT',rttEnabled);$('#nativeRoutes').replaceChildren(...lines.map((v,i)=>detailedLine(i)))
+   const saved=lastRoute()
+   const index=saved===null?0:session.profile.routes.findIndex(r=>r.id===saved)
+   if(index>0){
+    // Both clients start at index 0. Wait for native selection before
+    // requesting a ticket, including when automatic startup is enabled.
+    restoreTo=index
+    lockRoutes(true)
+    display('liveDesc','正在恢复上次线路…')
+    post({action:'route',index,epoch:serial})
+    return
+   }
    paintRoutes(0)
-   display('liveDesc','已选择 '+lines[0])
-   promptConnect()
+   finishRestore(index<0)
   }
   if(m.type==='route'){
+   if(restoreTo>=0){
+    if(m.index!==restoreTo||m.changing)return
+    paintRoutes(m.index);finishRestore();return
+   }
    paintRoutes(m.index);lockRoutes(!!m.changing)
    if(m.changing){insights.connected(null);display('liveTitle','正在切换线路');$('#localAccess').inert=true;$('#runningTimer').hidden=true;clearInterval(clockId)}
    if(m.changing)switchStep(m.index,'node')
@@ -458,18 +618,25 @@ if(page==='app'){
     setTimeout(()=>{if(stillCurrent(a))requestLease(a,false)},750)
     return
    }
-   attempt=null
+   attempt=null;restoreTo=-1
    running=m.type==='running'
+   if(running&&a?.waiting&&a.index===selected&&lineId(selected)===a.node)rememberRoute(a.node)
+   if(!running)insights.undo()
    insights.connected(running?m:null)
    showRunning(running?m.port:0);lockRoutes(false)
-   display('liveTitle',running?(android?'VPN 已连接':'本机代理运行中'):m.type==='failed'?(m.reason==='device_limit'?'在线设备已满':synced?'连接已中止':'无法载入线路'):'已停止')
+   display('liveTitle',running?(android?'VPN 已连接':m.tun?'虚拟网卡已连接':'本机代理运行中'):m.type==='failed'?(m.reason==='device_limit'?'在线设备已满':synced?'连接已中止':'无法载入线路'):'已停止')
    const issue={...reasons,node_timeout:'节点未及时确认，请重试或选择其他线路。',permission:'未获得 VPN 授权，请确认后再试。',download:'连接未完成，请切换网络或更新客户端后重试。',profile:'配置格式暂不兼容，请联系管理员核对。',core:'请确认完整解压内测包，保留所有组件后重试。',launch:android?'VPN 未能启动，请检查系统 VPN 设置并重试。':'本机代理未就绪，请确认程序文件完整并重试。'}
+   Object.assign(issue,{tun_admin:'请以管理员身份重新启动青阳。',tun_cancelled:'已取消虚拟网卡授权。',tun:'虚拟网卡未就绪，请检查驱动和其他 VPN。'})
    display('liveDesc',running?m.name:m.type==='failed'?issue[m.reason]||'请在「配置」中重新加载线路。':'已选择 '+lines[selected])
+   recordActivity(running?'连接成功':m.type==='stopped'?'已断开':'连接失败',running?m.name:m.type==='stopped'?lines[selected]:$('#liveDesc').textContent)
    if(m.type==='failed'&&synced){$('#profileInfo').dataset.error='true';display('profileInfo',$('#liveDesc').textContent)}
    if(running){$('#profileInfo').removeAttribute('data-error');display('profileInfo','当前线路 · '+m.name)}
    const enable=promptSystem
    promptSystem=false;afterSelection=-1
-   if(running&&autoProxy)systemStatus(m.systemOn,m.systemNote)
+   if(!running&&m.type==='failed')control.failure($('#liveDesc').textContent)
+   if(m.cause==='timer')display('liveTitle','已定时断开')
+   if(running&&m.tun)display('liveDesc',m.name+' · TUN / IPv4')
+   else if(running&&autoProxy)systemStatus(m.systemOn,m.systemNote)
    else if(running&&enable)requestSystem(true)
    if(!synced)display('syncStatus','未应用')
   }
@@ -664,8 +831,9 @@ if(page==='app'){
  }
  function render(next,first){
   const old=session
-  if(old?.account!==next.account)period=2
+  if(old?.account!==next.account){period=2;clearRoutePreferences()}
   session=next
+  $('#checkPref').setAttribute('aria-checked',String(autoCheck()))
   const profile=session.profile,state=profile.status,active=state==='active'
   $('#signed').hidden=false;$('#visitor').hidden=true
   display('displayName',session.name)
@@ -677,6 +845,7 @@ if(page==='app'){
   if(waiting&&old?.profile.status!==state||!waiting&&['review','declined'].includes(old?.profile.status))section(0)
   if(waiting){
    insights.clear()
+   clearRoutePreferences()
    const local=ts=>ts?new Date(ts*1000).toLocaleString('zh-CN'):''
    display('reviewTitle',state==='review'?'等待管理员审批':'注册申请未通过')
    display('reviewText',desc[state])
@@ -704,7 +873,7 @@ if(page==='app'){
   $('#openClient').hidden=native||offline||waiting||state==='suspended'
   $('#reloadConfig').hidden=!modern||!active
   display('engineDetails',modern?nativeInfo:'仅支持青阳 Windows 和 Android 客户端。每个账号最多两台设备同时在线。')
-  choose('startup',choice());showProxyChoice();note.textContent=''
+  choose('startup',choice());showProxyChoice();control.configure(active?session.account:null);note.textContent=''
   if(updateVersion&&(sessionUI||!waiting&&state!=='suspended')&&(!old||old.profile.status!==state||old.account!==session.account))post({action:waiting||state==='suspended'?'noApproval':'approved'})
   if(updateVersion&&!first&&synced&&active&&old?.account===session.account&&old.profile.revision===profile.revision&&old.profile.status===state&&JSON.stringify(old.profile.routes)!==JSON.stringify(profile.routes)
     &&profile.routes?.some(v=>v.id===old.profile.routes?.[selected]?.id)&&!$('#powerLive').disabled){

@@ -1,4 +1,5 @@
 module.exports=({a,ic,word,skyline,iconFor})=>{
+ const {quick,network,controls,timer,waves,ring}=require('./connection.cjs')(ic)
  const {routing,traffic,tests}=require('./insights.cjs')(ic,iconFor)
  const btn=(id,icon,name,css='btn outline')=>`<button id="${id}" class="${css}">${ic(icon)}${name}</button>`
  const states=[
@@ -24,13 +25,15 @@ module.exports=({a,ic,word,skyline,iconFor})=>{
  <div class="loginContent"><button id="loginTheme" class="square" type="button" title="切换外观" aria-label="切换登录页外观">${ic('Moon')}${ic('Sun')}</button>${states.map(([icon,title,note,v])=>`<div data-step="${v}" ${v==='restore'?'':'hidden'}><div class="passIcon">${ic(icon,29)}</div><h1>${title}</h1>${note?`<p>${note}</p>`:''}${extra[v]}</div>`).join('')}
  <p id="feedback" role="alert"></p><div class="finePrint">继续前请阅读 ${a('terms','使用说明')} 与 ${a('privacy','隐私政策')}</div></div></div></section>
  <section class="accountDesk" id="signed" hidden>
- <div class="accountBar"><div>${word}<span>青阳网络代理</span><small id="localVersion" hidden></small></div><div><a href="/admin/" id="adminEntry" hidden>运营后台</a><button id="syncNow" class="square" aria-label="同步配置" title="同步配置">${ic('RefreshCw')}</button><button id="exit" class="square" aria-label="退出账号" title="退出账号">${ic('LogOut')}</button></div></div>
- <div class="accountLayout"><nav>${[['LayoutDashboard','概览'],['FolderSync','配置'],['CircleUserRound','账号'],['Settings2','设置'],['Ticket','套餐'],['ChartNoAxesCombined','用量'],['Gauge','测速']].map(([icon,title],i)=>`<button data-pane="${i}" ${i===6?'hidden':''} aria-pressed="${i===0}">${ic(icon,20)}<span>${title}</span></button>`).join('')}</nav>
+ <div class="accountBar"><div>${word}<span>青阳网络代理</span><small id="localVersion" hidden></small></div><div><a href="/admin/" id="adminEntry" hidden>运营后台</a>${controls}<button id="deskTheme" class="square" aria-label="切换深浅外观" title="切换深浅外观">${ic('Moon')}${ic('Sun')}</button><button id="syncNow" class="square" aria-label="同步配置" title="同步配置">${ic('RefreshCw')}</button><button id="exit" class="square" aria-label="退出账号" title="退出账号">${ic('LogOut')}</button></div></div>
+ <div class="accountLayout"><nav>${[['LayoutDashboard','概览'],['FolderSync','配置'],['CircleUserRound','账号'],['Settings2','设置'],['Ticket','套餐'],['ChartNoAxesCombined','用量'],['Gauge','测速'],['Waypoints','网络']].map(([icon,title],i)=>`<button data-pane="${i}" ${i>=6?'hidden':''} aria-pressed="${i===0}">${ic(icon,20)}<span>${title}</span></button>`).join('')}</nav>
  <div class="paneBody"><div class="greeting"><h1 id="paneTitle">概览</h1><div class="memberStamp"><span id="displayName"></span><small id="accessStatus"></small></div></div>
  <div id="resumeBanner" role="status" hidden>${ic('ShieldCheck',18)}<span></span><button aria-label="关闭提示" type="button">${ic('X',16)}</button></div>
- <section data-section="0"><div id="reviewCard" class="insetAccount" hidden><div class="passIcon">${ic("ShieldCheck",28)}</div><h2 id="reviewTitle" role="status"></h2><p id="reviewText"></p><ol><li>一证通行已验证</li><li id="reviewTime"></li><li id="reviewResult"></li></ol>${btn("reviewRefresh","RefreshCw","刷新审批进度","btn blue")}</div><article class="liveStatus"><div class="routeArt" data-city="">${skyline('HK')}${skyline('KR')}${skyline('US')}</div><div class="webShield" hidden>${ic("ShieldCheck",32)}</div><button id="powerLive" aria-label="连接或断开" disabled>${ic('Power',34)}</button><div><div id="runningTimer" hidden><i></i>已连接 <time id="elapsed">00:00:00</time></div><h2 id="liveTitle" aria-live="polite">等待同步</h2><p id="liveDesc"></p></div></article>
- <div class="insetAccount" id="routePanel" hidden><div class="lineHeading"><h3>${ic('Network',17)} 选择线路</h3><button class="text" id="seeRoutes">全部线路 ${ic('ChevronRight',15)}</button></div>
- <div class="accountChoices" id="quickRoutes"></div></div>
+ <section data-section="0"><div id="reviewCard" class="insetAccount" hidden><div class="passIcon">${ic("ShieldCheck",28)}</div><h2 id="reviewTitle" role="status"></h2><p id="reviewText"></p><ol><li>一证通行已验证</li><li id="reviewTime"></li><li id="reviewResult"></li></ol>${btn("reviewRefresh","RefreshCw","刷新审批进度","btn blue")}</div><article class="liveStatus">${waves}${timer}<div class="routeArt" data-city="">${skyline('HK')}${skyline('KR')}${skyline('US')}</div><div class="webShield" hidden>${ic("ShieldCheck",32)}</div><button id="powerLive" aria-label="连接或断开" disabled>${ring}${ic('Power',34)}<span id="powerAction">点击连接</span></button><div><div id="runningTimer" hidden><i></i>已连接 <time id="elapsed">00:00:00</time></div><h2 id="liveTitle" aria-live="polite">等待同步</h2><p id="liveDesc"></p></div></article>
+ ${quick}
+ <div class="insetAccount" id="routePanel" hidden><div class="lineHeading"><h3>${ic('Network',17)} 快捷线路</h3><button class="text" id="quickCheck" hidden>${ic('Gauge',16)}<span>测延迟</span></button><button class="text" id="seeRoutes">全部线路 ${ic('ChevronRight',15)}</button></div>
+ <div class="accountChoices" id="quickRoutes"></div>
+ <div class="bestRow" hidden><span id="bestNote" role="status"></span><button id="useBest" class="text" hidden>切换至最快</button></div></div>
  ${traffic}
  ${routing}
  <div class="insetAccount" id="localAccess" hidden><div class="accountRow" id="copyLine" hidden><span>${ic('Cable')} HTTP / SOCKS</span><button id="copyAddress" title="复制本机地址"><span id="listenAddress"></span>${ic('Copy',15)}</button></div>
@@ -40,15 +43,25 @@ module.exports=({a,ic,word,skyline,iconFor})=>{
  <div id="buildSpeed" hidden><div class="transferBar"><label for="buildABI">Android 架构</label><select id="buildABI"><option value="universal">通用包</option><option value="arm64-v8a">ARM64</option><option value="armeabi-v7a">ARM 32 位</option><option value="x86_64">x86_64</option><option value="x86">x86</option></select></div>
  <div class="transferBar" hidden id="webBar"><progress id="webPercent" aria-label="客户端下载进度" max="100"></progress><button class="text" id="webPause">取消</button></div><p id="buildStatus" role="status"></p><a class="text" id="directBuild" hidden download>从源站下载完整包</a></div></div>
  <div class="insetAccount" id="memberQuick"><div id="quickQuota" hidden><div><b id="quickUsed"></b><small id="quickLeft"></small></div><progress value="0" max="100" aria-label="套餐用量占比"></progress></div><div class="accountRow" id="planRow"><span>${ic('Ticket')} 我的套餐</span><button id="planShortcut" class="text">查看与兑换</button></div><div class="accountRow"><span>${ic('Activity')} 用量与节点</span><button class="text" id="usageShortcut">查看明细</button></div><div class="accountRow"><span>${ic('CloudCheck')} 配置同步</span><b id="syncStatus">尚未同步</b></div><div class="accountRow"><span>${ic('CalendarDays')} 有效期至</span><b id="expires">—</b></div></div></section>
- <section data-section="1" hidden><div class="insetAccount"><div class="lineHeading"><h3>配置与线路</h3><button class="text" id="nodeCheck" hidden>${ic('Gauge',17)} 测试节点延迟</button></div><div class="lineState"><p id="profileInfo"></p><p class="switchStrip" id="detailSwitch" role="status" hidden></p></div><div class="flowWrap" id="nativeRoutes"></div><p role="status" class="hint" id="nodeNote" hidden></p><button id="reloadConfig" class="text" hidden>${ic('RefreshCw',16)}重新加载线路</button>${btn('openClient','Download','前往概览下载青阳')}</div>
- <div class="insetAccount"><h3>设备信息</h3><p id="engineDetails"></p></div></section>
+ <section data-section="1" hidden><div class="insetAccount"><div class="lineHeading"><h3>配置与线路</h3><button class="text" id="nodeCheck" hidden>${ic('Gauge',17)} 测试节点延迟</button></div><div class="lineState"><p id="profileInfo"></p><p class="switchStrip" id="detailSwitch" role="status" hidden></p></div><div id="lineTools" hidden>
+  <label>${ic('Search',17)}<input type="search" id="lineQuery" placeholder="搜索线路或地区" aria-label="搜索线路或地区" maxlength="80"></label>
+  <button id="starFilter" aria-pressed="false">${ic('Star',16)} 收藏</button>
+  <button id="delaySort" aria-pressed="false" hidden>${ic('ArrowDownWideNarrow',17)} 延迟优先</button>
+ </div>
+ <template id="starTemplate"><button class="starLine" type="button">${ic('Star',18)}</button></template>
+ <div class="flowWrap" id="nativeRoutes"></div>
+ <p role="status" id="lineEmpty" hidden></p><p role="status" class="hint" id="nodeNote" hidden></p><button id="reloadConfig" class="text" hidden>${ic('RefreshCw',16)}重新加载线路</button>${btn('openClient','Download','前往概览下载青阳')}</div>
+ <div class="insetAccount"><h3>设备信息</h3><p id="engineDetails"></p></div>
+ <div class="insetAccount" id="activityCard" hidden><div class="lineHeading"><h3>${ic('History',18)} 连接记录</h3><button id="clearActivity" class="text">清空</button></div>
+ <ol id="activityLog"></ol><p class="hint">仅在本次登录期间保留最近 20 条记录。</p></div></section>
  <section data-section="2" hidden><article id="loginDetails" class="insetAccount" hidden>
  <div class="lineHeading"><h3>${ic('ShieldCheck',18)} 本机登录</h3><strong id="loginPlatform"></strong></div>
  <div class="accountRow"><span>免登录至</span><b id="loginDeadline"></b></div>
  <div id="loginRail" hidden><progress id="loginRemaining" max="100" value="0" aria-label="本机登录剩余时间比例"></progress><span id="remainingDays"></span></div>
  <p class="hint" id="loginNote"></p><button id="signOutHere" class="text">${ic('LogOut',16)} 退出本机登录</button>
  </article><div class="insetAccount" id="devicesPanel" hidden><div class="lineHeading"><h3>${ic("MonitorSmartphone",18)} 连接设备</h3><strong id="onlineCount"></strong></div><div id="myDevices"></div><p>每个账号最多两台同时连接。切换设备前请先断开，意外离线后名额约 100 秒释放。如发现陌生设备，请联系管理员停用。</p></div><div class="insetAccount"><h3>CNKD 一证通行</h3><p id="myProfile"></p><p id="accountRef"></p><p>用户名和已验证邮箱来自一证通行。请始终使用同一账号登录网页和客户端。</p></div></section>
- <section data-section="3" hidden><div class="insetAccount" id="devicePreferences"><h3>同步后的操作</h3><div class="flowWrap">${['每次询问','尝试连接','仅同步'].map((n,i)=>`<button data-startup="${i}" aria-pressed="${!i}">${n}</button>`).join('')}</div><p>仅记住当前账号在这台设备上的选择。连接偏好只在青阳客户端中生效。</p>
+ <section data-section="3" hidden><div class="insetAccount" id="devicePreferences"><h3>同步后的操作</h3><div class="flowWrap">${['每次询问','尝试连接','仅同步'].map((n,i)=>`<button data-startup="${i}" aria-pressed="${!i}">${n}</button>`).join('')}</div><p>本机会为当前账号记住上次成功连接的线路。选择「仅同步」会恢复选择并保持断开。</p>
+ <div id="checkPreferences" hidden><div class="accountRow"><span>${ic('Gauge',17)} 自动测延迟</span><button id="checkPref" role="switch" class="toggle" aria-label="自动测延迟" aria-checked="false"><i></i></button></div><p>加载线路后检测一次节点延迟。只显示建议，切换前由你确认。</p></div>
  <div id="proxyPreferences" hidden><div class="accountRow"><span>${ic('Monitor',17)} <span id="prefLabel">连接后询问系统代理</span></span><button id="proxyPref" role="switch" class="toggle" aria-label="连接后询问系统代理" aria-checked="false"><i></i></button></div><p id="prefNote">开启后，连接成功时会弹出 Windows 确认框。关闭后仅提供本机地址。修改从下次连接起生效。</p></div></div>
  <div class="insetAccount"><div id="releaseTools" hidden><div class="accountRow"><span>${ic('Download',18)} 版本更新</span><button id="checkRelease" class="text">检查更新</button></div><p id="releaseHint" role="status"></p><div id="updateOptions" hidden>
  <div class="accountRow"><span id="updateLabel">自动下载更新</span><button aria-labelledby="updateLabel" id="updateAuto" class="toggle" role="switch" aria-checked="true"><i></i></button></div>
@@ -66,6 +79,7 @@ module.exports=({a,ic,word,skyline,iconFor})=>{
  <div class="insetAccount"><div class="lineHeading"><h3>${ic('Network',18)} 节点承载</h3><small>带宽占用</small></div><div id="memberNodes" class="loadGrid"></div><p class="hint" id="loadNote"></p></div>
  <div class="insetAccount"><div class="lineHeading"><h3>用量明细</h3><div class="opRadios">${['7 天','30 天','最近 30 笔'].map((n,i)=>`<button data-period="${i}">${n}</button>`).join('')}</div></div><div id="readings"></div></div>
  </section>
+ ${network}
  ${tests}
  <p id="memberNote" role="status"></p></div></div></section>
  <dialog id="upgradeHint" aria-labelledby="upgradeTitle"><div class="passIcon">${ic('Download',28)}</div><h2 id="upgradeTitle">青阳有新版本</h2><p>本版本需手动升级一次。请在系统浏览器登录 vpn.cnkd.fun/app/，进入「概览」下载新版。升级后可直接在客户端内更新。</p><div>${btn('skipUpgrade','Clock3','稍后')}${btn('copyUpgrade','Copy','复制会员中心地址','btn blue')}</div></dialog>

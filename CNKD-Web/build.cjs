@@ -39,8 +39,8 @@ for(const offline of [false,true]){
  const wave=asset('coast.webp',fs.readFileSync(join('src/media/coast.webp')))
  const logo=asset('logo.png',fs.readFileSync(join('src/media/logo.png')))
  const favicon=asset('cnkd.png',fs.readFileSync(join('src/media/cnkd.png')))
- const css=asset('style.css',['app','site','responsive','connect','adaptive','ops','flags','polish','public','scenes','insights','refine'].map(n=>read(n+'.css')).join('\n').replaceAll('coast.webp',path.basename(wave)))
- const script=asset('site.js',"'use strict';\n"+read('curve.js')+'\n;'+read('site.js')+'\n;'+read('network-ui.js')+'\n;'+read('experience.js')+'\n;'+read('insights.js')+'\n;'+read('account.js')+'\n;'+read('ops.js'))
+ const css=asset('style.css',['app','site','responsive','connect','adaptive','ops','flags','polish','public','scenes','insights','refine','dashboard','console'].map(n=>read(n+'.css')).join('\n').replaceAll('coast.webp',path.basename(wave)))
+ const script=asset('site.js',"'use strict';\n"+read('curve.js')+'\n;'+read('site.js')+'\n;'+read('network-ui.js')+'\n;'+read('experience.js')+'\n;'+read('insights.js')+'\n;'+read('connection.js')+'\n;'+read('account.js')+'\n;'+read('ops.js'))
  emit('lucide.txt',read('LUCIDE-LICENSE.txt'))
  for(const [id,[title,summary]] of Object.entries(docs)){
   const root=!offline?'/':id==='home'||id==='404'?'./':'../'

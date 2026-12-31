@@ -16,9 +16,27 @@ public final class Tunnel extends VpnService {
     static final String STOP="fun.cnkd.qingyang.STOP";
     static volatile int sequence;
     static volatile String config;
+    private static volatile VpnOptions options;
     static volatile boolean running;
+    private static final String ADDRESS="10.216.83.1";
+    static String adapterName(){
+        if(!running)return "";
+        try{
+            java.net.NetworkInterface vpn=java.net.NetworkInterface.getByInetAddress(java.net.InetAddress.getByName(ADDRESS));
+            if(vpn!=null)return vpn.getName();
+        }catch(IOException|SecurityException ignored){}
+        return "系统 VPN";
+    }
     static volatile Runnable notifyPage;
     private static final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private static final Handler main=new Handler(Looper.getMainLooper());
+    // Only accessed on the main thread. Android keeps the service bound while
+    // its TUN is open, so stopService alone need not trigger onDestroy.
+    private static Tunnel instance;
+    @Override public void onCreate(){
+        super.onCreate();
+        instance=this;
+    }
     private ParcelFileDescriptor fd;
     private CoreController core;
     private static volatile CoreController activeCore;
@@ -31,9 +49,31 @@ public final class Tunnel extends VpnService {
         try{socket.shutdownInput();}catch(IOException ignored){}
         try{socket.close();}catch(IOException ignored){}
     }
-    static synchronized int stage(String value) {config=value;return ++sequence;}
-    static synchronized void revoke(){sequence++;config=null;for(LocalSocket socket:measuring)cancelProbe(socket);}
-    static void signal(){Runnable r=notifyPage;if(r!=null)r.run();}
+    static synchronized int stage(String value,VpnOptions plan) {config=value;options=plan;return ++sequence;}
+    static synchronized void revoke(){sequence++;config=null;options=null;for(LocalSocket socket:measuring)cancelProbe(socket);}
+    static void signal(int id){
+        main.post(()->{Runnable r=notifyPage;if(sequence==id&&r!=null)r.run();});
+    }
+    static void stop(Context context,Runnable complete){
+        revoke();
+        final int id=sequence;
+        final Tunnel service=instance;
+        if(service==null)context.stopService(new Intent(context,Tunnel.class));
+        // Serialize teardown with startup and route replacement. Never wait for
+        // the native core on the UI thread or stop a newer foreground session.
+        worker.execute(()->{
+            if(service!=null)service.end();
+            main.post(()->{
+                if(id!=sequence)return;
+                if(service!=null&&instance==service){
+                    service.stopForeground(STOP_FOREGROUND_REMOVE);
+                    service.stopSelf();
+                }
+                if(complete!=null)complete.run();
+                else signal(id);
+            });
+        });
+    }
     private void end(){
         if(activeCore==core)activeCore=null;
         if(core!=null)try{core.stopLoop();}catch(Exception ignored){}
@@ -56,22 +96,40 @@ public final class Tunnel extends VpnService {
     }
     public int onStartCommand(Intent intent,int flags,int startId){
         if(intent==null||STOP.equals(intent.getAction())){
-            revoke();stopSelf();return START_NOT_STICKY;
+            stop(this,null);return START_NOT_STICKY;
         }
         final int id=intent.getIntExtra("seq",-1);
         foreground();
+        if(id!=sequence||config==null){
+            if(config==null){
+                stopForeground(STOP_FOREGROUND_REMOVE);
+                stopSelf(startId);
+            }
+            return START_NOT_STICKY;
+        }
         worker.execute(()->{
             if(id!=sequence)return;
             end();
             try{
                 String text=config;
+                VpnOptions plan=options;
+                if(plan==null||id!=sequence)throw new IllegalStateException();
                 if(text==null||VpnService.prepare(this)!=null)throw new IllegalStateException();
+                // A killed process can leave the pathname of its Unix socket behind.
+                // The previous controller has already stopped on this worker.
+                File socket=new File(probePath(this));
+                if(socket.exists()&&!socket.delete())throw new IOException("Stale probe socket");
                 go.Seq.setContext(getApplicationContext());
                 Libv2ray.initCoreEnv(getFilesDir().getAbsolutePath(),"");
-                fd=new Builder().setSession("CNKD 青阳网络代理").setMtu(1400)
-                    .addAddress("10.216.83.1",30).addRoute("0.0.0.0",0)
-                    .addDnsServer("1.1.1.1").addDnsServer("8.8.8.8")
-                    .addDisallowedApplication(getPackageName()).setMetered(true).establish();
+                Builder builder=new Builder().setSession("CNKD 青阳网络代理").setMtu(plan.mtu)
+                    .addAddress(ADDRESS,30).addRoute("0.0.0.0",0)
+                    .addDisallowedApplication(getPackageName()).setMetered(true);
+                for(String server:plan.servers)builder.addDnsServer(server);
+                for(String pkg:plan.bypass){
+                    try{builder.addDisallowedApplication(pkg);}
+                    catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
+                }
+                fd=builder.establish();
                 if(fd==null)throw new IllegalStateException();
                 core=Libv2ray.newCoreController(new CoreCallbackHandler(){
                     public long shutdown(){return 0;}
@@ -80,17 +138,30 @@ public final class Tunnel extends VpnService {
                 });
                 core.startLoop(text,fd.getFd());
                 if(!core.getIsRunning()||id!=sequence)throw new IllegalStateException();
-                activeCore=core;running=true;signal();
+                activeCore=core;running=true;signal(id);
             }catch(Exception|LinkageError e){
                 end();
-                if(id==sequence){signal();stopSelf(startId);}
+                main.post(()->{
+                    if(id!=sequence||instance!=this)return;
+                    stopForeground(STOP_FOREGROUND_REMOVE);
+                    stopSelf(startId);signal(id);
+                });
             }
         });
         return START_NOT_STICKY;
     }
-    @Override public void onRevoke(){revoke();stopSelf();}
+    @Override public void onRevoke(){
+        final int id=sequence;
+        main.post(()->{if(instance==this&&sequence==id)stop(this,null);});
+    }
     @Override public void onDestroy(){
-        worker.execute(()->{end();signal();});
+        if(instance==this)instance=null;
+        final int id=sequence;
+        worker.execute(()->{
+            boolean interrupted=core!=null||fd!=null;
+            end();
+            if(interrupted)signal(id);
+        });
         stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy();
     }
     private static JSONArray lines(Context ctx,String file) throws IOException{
@@ -126,13 +197,13 @@ public final class Tunnel extends VpnService {
             }
         }
     }
-    static String build(Context ctx,JSONObject r,int policy) throws Exception {
+    static String build(Context ctx,JSONObject r,int policy,VpnOptions plan) throws Exception {
         if(!"ss".equals(r.getString("type"))||!"2022-blake3-aes-128-gcm".equals(r.getString("cipher"))||
            !r.getString("password").matches("[a-zA-Z0-9+/]{22}==:[a-zA-Z0-9+/]{22}==")||
            r.getInt("port")!=28443||!r.getString("server").matches("[0-9.]{7,15}"))throw new IllegalArgumentException();
         JSONObject target=new JSONObject().put("address",r.getString("server")).put("method",r.getString("cipher"))
              .put("port",r.getInt("port")).put("password",r.getString("password"));
-        JSONObject inbound=new JSONObject().put("protocol","tun").put("settings",new JSONObject().put("name","qingyang").put("MTU",1400));
+        JSONObject inbound=new JSONObject().put("protocol","tun").put("settings",new JSONObject().put("name","qingyang").put("MTU",plan.mtu));
         // No TCP port. The OS confines this transport to the application's data directory.
         JSONObject measurement=new JSONObject().put("tag","measurement").put("protocol","http")
             .put("listen",probePath(ctx)).put("settings",new JSONObject());
@@ -163,4 +234,3 @@ public final class Tunnel extends VpnService {
              .put("routing",new JSONObject().put("domainStrategy","AsIs").put("rules",rules)).toString();
     }
 }
-

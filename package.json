@@ -10,6 +10,8 @@
     "test": "node CNKD-Web/qa.cjs",
     "test:devices": "node CNKD-Web/qa-device.cjs",
     "test:switch": "node CNKD-Connect/qa/check-switch.cjs",
+    "test:restore": "node CNKD-Connect/qa/check-restore.cjs",
+    "test:network": "node CNKD-Connect/qa/check-network.cjs",
     "test:preview": "node CNKD-Connect/qa/check-preview.cjs"
   },
   "devDependencies": {

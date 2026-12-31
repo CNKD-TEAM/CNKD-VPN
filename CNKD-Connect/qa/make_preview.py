@@ -15,7 +15,7 @@ html=re.sub(r'/assets/[-\w.]+\.(?:webp|png)',data,html)
 css=read(next(assets.glob('*.css')))
 css=re.sub(r'coast\.\w+\.webp',data,css)
 html=html.replace('</head>','<style>'+css+'</style></head>')
-js='\n;'.join(read(web/'src'/p) for p in ['curve.js','site.js','network-ui.js','experience.js','insights.js','account.js'])
+js='\n;'.join(read(web/'src'/p) for p in ['curve.js','site.js','network-ui.js','experience.js','insights.js','connection.js','account.js'])
 js=re.sub(r'\blocalStorage\b','demoStorage',js)
 js=re.sub(r'\bnavigator\b','demoNavigator',js)
 js=re.sub(r'\bfetch\(','demoFetch(',js)
@@ -47,27 +47,31 @@ iframe{border:none;border-radius:17px;height:100%;width:min(100%,1440px);box-sha
 @media(max-width:1050px){header{padding:9px 13px}nav{width:100%;justify-content:center}nav a{padding:1px 10px}}
 @media(max-width:640px){header{gap:7px}aside{flex-direction:row;align-items:center;justify-content:space-between;width:100%}b{font-size:13px}small{font-size:10px}button,select{font-size:12px;padding:4px 7px;min-height:31px}section{flex-wrap:wrap;justify-content:center;width:100%}main{padding:0}.mobile iframe,iframe{border-radius:0;outline:none}nav a{font-size:12px}}
 </style></head>
-<body><header><aside><b>青阳 · 交互预览</b><small>本地模拟数据，未连接真实服务</small></aside>
+<body><header><aside><b>青阳 · 交互预览</b><small>模拟网卡与线路，断开后可切换接管方式</small></aside>
 <section><button id="pc">Windows</button><button id="phone">Android</button>
 <select id="mode" aria-label="体验场景"><option value="live">已连接</option><option value="first">首次连接</option><option value="upgrade">更新后启动</option><option value="retry">网络中断</option></select>
-<button id="appearance">深色</button><button id="reset">重播</button></section>
+<button id="appearance">深色</button><button id="restart" title="保留本次偏好并重新启动模拟客户端">模拟重启</button><button id="reset" title="清空模拟偏好并重新开始">重播</button></section>
 <nav><a href="CNKD-Web/offline/index.html" target="_blank" rel="noopener">官网</a><a href="CNKD-青阳网络代理-会员演示.html" target="_blank" rel="noopener">会员中心</a><a href="CNKD-青阳网络代理-运营后台演示.html" target="_blank" rel="noopener">运营后台 ↗</a></nav></header>
 <main><iframe sandbox="allow-scripts" title="青阳客户端模拟界面"></iframe></main>
 <script>
 const page=__CONTENT__,get=s=>document.querySelector(s),fr=get('iframe')
 let mobile=innerWidth<700,dark=false
-function render(){
+function render(saved){
  document.body.classList.toggle('mobile',mobile)
  get('#pc').setAttribute('aria-pressed',!mobile)
  get('#phone').setAttribute('aria-pressed',mobile)
- fr.srcdoc=page.replace('__PARAMS__',JSON.stringify({mobile,dark,mode:get('#mode').value}))
+ const params=JSON.stringify({mobile,dark,mode:get('#mode').value,saved}).replaceAll('<','\\u003c')
+ fr.srcdoc=page.replace('__PARAMS__',()=>params)
 }
 get('#pc').onclick=()=>{mobile=false;render()}
 get('#phone').onclick=()=>{mobile=true;render()}
-get('#mode').onchange=get('#reset').onclick=render
+get('#mode').onchange=get('#reset').onclick=()=>render()
+get('#restart').onclick=()=>fr.contentWindow.postMessage('restart','*')
 get('#appearance').onclick=()=>fr.contentWindow.postMessage('theme','*')
 addEventListener('message',e=>{
- if(e.source!==fr.contentWindow||typeof e.data?.dark!=='boolean')return
+ if(e.source!==fr.contentWindow)return
+ if(Array.isArray(e.data?.saved)){render(e.data.saved);return}
+ if(typeof e.data?.dark!=='boolean')return
  dark=e.data.dark;document.body.classList.toggle('dark',dark);get('#appearance').textContent=dark?'浅色':'深色'
 })
 render()

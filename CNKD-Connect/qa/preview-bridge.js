@@ -1,9 +1,14 @@
 // Synthetic, in-memory bridge only, included in the standalone review file.
 const mode=demo.mode,phone=demo.mobile
-const agent=(phone?'Android CNKD-Android/1':'Windows CNKD-Desktop/1 CNKD-AutoProxy/1 CNKD-SystemProxy/1')+' CNKD-Device/6 CNKD-Update/0.7.7 CNKD-SessionUI/1 CNKD-Routing/1 CNKD-Probes/10 CNKD-TTFB/1 CNKD-NodeRTT/1 CNKD-Transfer/1'
+const agent=(phone?'Android CNKD-Android/1':'Windows CNKD-Desktop/1 CNKD-Elevated/1 CNKD-AutoProxy/1 CNKD-SystemProxy/1')+' CNKD-Preview/1 CNKD-Network/1 CNKD-Device/6 CNKD-Update/0.7.7 CNKD-SessionUI/1 CNKD-Routing/1 CNKD-Probes/10 CNKD-TTFB/1 CNKD-NodeRTT/1 CNKD-Transfer/1'
 const demoNavigator={userAgent:agent,onLine:true,clipboard:{writeText:async()=>{throw Error('offline')}}}
 const prefs=new Map([['cnkd-theme',demo.dark?'dark':'light'],['cnkd-choice-preview',mode==='first'?'0':'1']])
 if(mode==='upgrade')prefs.set('cnkd-client-version','0.7.3')
+// The sandbox cannot use persistent storage. Restart only this simulated client.
+for(const [key,value] of demo.saved||[])prefs.set(key,value)
+addEventListener('message',e=>{
+ if(e.source===parent&&e.data==='restart')parent.postMessage({saved:[...prefs]},'*')
+})
 const demoStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v),removeItem:k=>prefs.delete(k)}
 const sleep=n=>new Promise(resolve=>setTimeout(resolve,n))
 let id=0,run=false,epoch=0,blocked=mode==='retry',out=false,seq=0
@@ -50,15 +55,28 @@ function emit(msg,delay=50){
  const data={epoch,...msg}
  setTimeout(()=>phone?dispatchEvent(new CustomEvent('qingyang',{detail:data})):bridge.dispatchEvent(new MessageEvent('message',{data})),delay)
 }
-let probe=0
+let probe=0,deadline=0,alarm,tun=false,systemOn=false
+function report(){
+ emit({type:'network',ready:run,adapter:run?(phone?'tun0':tun?'CNKD-Preview':''):'',
+  systemOn,elevated:agent.includes('CNKD-Elevated/1'),workingSet:run?41943040:0,
+  bypassCount:0,secondsLeft:Math.max(0,Math.ceil((deadline-Date.now())/1000))})
+}
 bridge.postMessage=raw=>{
  const m=JSON.parse(raw)
+ if(['stop','clear','sync'].includes(m.action)){clearTimeout(alarm);deadline=0}
+ if(m.action==='network')report()
+ if(m.action==='timer'&&run){
+  clearTimeout(alarm);deadline=m.minutes?Date.now()+m.minutes*60000:0
+  if(deadline)alarm=setTimeout(()=>{run=false;emit({type:'stopped',cause:'timer'})},m.minutes*60000)
+  report()
+ }
+ if(m.action==='system')systemOn=!!m.index
  if(m.action==='sync'){epoch=m.epoch;run=false;id=0;emit({type:'ready',nodes:m.names})}
  if(m.action==='route'){id=m.index;emit({type:'route',index:id,changing:run})}
  if(m.action==='start'||m.action==='route'&&run){
-  id=m.index;run=true
+  id=m.index;run=true;tun=!!m.tun;systemOn=!!m.systemProxy
   emit({type:'switchStage',index:id,stage:'launch'},550)
-  emit({type:'running',name:routes[id].name,port:phone?-1:12501,policy:m.policy,systemOn:!!m.systemProxy,systemNote:'演示环境，不会更改电脑设置。'},820)
+  emit({type:'running',tun,name:routes[id].name,port:phone?-1:12501,policy:m.policy,systemOn:!!m.systemProxy,systemNote:'演示环境，不会更改电脑设置。'},820);setTimeout(report,830)
  }
  if(m.action==='clear'||m.action==='stop'){run=false;emit({type:'stopped'},150)}
  if(m.action==='system')emit({type:'system',on:!!m.index,note:'演示环境，不会更改电脑设置。'})

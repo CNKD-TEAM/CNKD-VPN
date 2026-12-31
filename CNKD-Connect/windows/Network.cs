@@ -108,7 +108,11 @@ internal sealed class Network : IDisposable {
     using(var input=new StreamReader(stream,Encoding.UTF8))
       return input.ReadToEnd().Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries);
   }
-  public bool Ready {get{return Running&&OwnsSocket(proc,port);}}
+  internal CapturePlan Plan=new CapturePlan();
+  public bool Ready {get{return Running&&OwnsSocket(proc,port)&&Plan.Ready;}}
+  internal long WorkingSet {
+    get {if(!Running)return 0;proc.Refresh();return proc.WorkingSet64;}
+  }
   public int Policy {get;set;}
   static readonly string[] sites=ResourceLines("apps.txt");
   internal static int ProbeCount {get{return sites.Length;}}
@@ -187,12 +191,13 @@ internal sealed class Network : IDisposable {
       }
     }
   }
-  private string Config(){
+  internal string Config(){
     var config=new Dictionary<string,object>{
       {"mixed-port",port},{"bind-address","127.0.0.1"},{"allow-lan",false},{"mode","rule"},
       {"log-level","silent"},{"ipv6",false},{"profile",new Dictionary<string,bool>{{"store-selected",false}}},
       {"proxies",new[]{nodes[selected]}},{"rules",Rules(Policy,Name)}
     };
+    Plan.Apply(config,(string)nodes[selected]["server"]);
     return json.Serialize(config);
   }
   // Never report a listener as ours when another application occupies the port.
@@ -227,11 +232,12 @@ internal sealed class Network : IDisposable {
       proc.Dispose();proc=null;
     }
   }
-  public void Clear(){Stop();nodes=null;port=0;}
+  public void Clear(){Stop();nodes=null;port=0;Plan=new CapturePlan();}
   public void Dispose(){Clear();try{Directory.Delete(folder,false);}catch(IOException){}}
   public async Task Start(CancellationToken cancel){
     Stop();
     if(nodes==null)throw new InvalidOperationException();
+    if(Plan.Tun&&!CapturePlan.Elevated)throw new UnauthorizedAccessException();
     await Task.Run(()=>{
       using(var sha=SHA256.Create())using(var f=File.OpenRead(binary))
         if(BitConverter.ToString(sha.ComputeHash(f)).Replace("-","")!=Expected)throw new InvalidDataException();
@@ -262,10 +268,10 @@ internal sealed class Network : IDisposable {
       core.BeginOutputReadLine();core.BeginErrorReadLine();
       using(var input=core.StandardInput.BaseStream)
         await input.WriteAsync(payload,0,payload.Length,cancel);
-      for(int i=0;i<70;i++){
+      for(int i=0;i<(Plan.Tun?150:70);i++){
         await Task.Delay(100,cancel);
         if(core!=proc||core.HasExited)throw new IOException();
-        if(!OwnsSocket(core,p))continue;
+        if(!OwnsSocket(core,p)||!Plan.Ready)continue;
         try{
           using(var tcp=new TcpClient()){
             await tcp.ConnectAsync(IPAddress.Loopback,p);

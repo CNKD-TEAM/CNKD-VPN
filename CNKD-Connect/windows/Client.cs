@@ -23,6 +23,21 @@ sealed class Client : Form {
   readonly JavaScriptSerializer json=new JavaScriptSerializer();
   CancellationTokenSource lifetime=new CancellationTokenSource();
   bool busy=false,expected=false;
+  readonly NotifyIcon tray=new NotifyIcon();
+  readonly Stopwatch sessionClock=new Stopwatch();
+  long endAt;
+  void RestoreWindow(){
+    Show();WindowState=FormWindowState.Normal;Activate();tray.Visible=false;
+  }
+  void StopSession(string cause){
+    End();Send(new{epoch,type="stopped",cause});
+  }
+  void ReportNetwork(){
+    string adapter=net.Plan.Tun?net.Plan.Adapter:"";
+    Send(new{epoch,type="network",elevated=CapturePlan.Elevated,pinned=TopMost,
+      adapter,ready=expected&&net.Ready,systemOn=proxy.Active,workingSet=net.WorkingSet,
+      secondsLeft=endAt>0?Math.Max(0,(endAt-sessionClock.ElapsedMilliseconds+999)/1000):0});
+  }
   int epoch;
   DateTime lastSync;
   Device lease;
@@ -39,6 +54,7 @@ sealed class Client : Form {
   string[] names;
   int[] nodes;
   void End(bool replaced=false){
+    if(!replaced){endAt=0;sessionClock.Reset();}
     probes.Cancel();probes.Dispose();probes=new CancellationTokenSource();
     var old=lease;lease=null;expected=false;proxy.Release();net.Clear();
     if(old!=null&&!replaced)old.Release();
@@ -79,7 +95,7 @@ sealed class Client : Form {
     MinimumSize=new Size(Math.Min(Px(860,dpi),maxW),Math.Min(Px(570,dpi),maxH));
     if(WindowState!=FormWindowState.Normal)return;
     if(suggested.IsEmpty){
-      var f=SizeFromClientSize(new Size(Px(1030,dpi),Px(655,dpi)));
+      var f=SizeFromClientSize(new Size(Px(1170,dpi),Px(790,dpi)));
       suggested=new Rectangle(area.Left+(maxW-f.Width)/2,area.Top+(maxH-f.Height)/2,f.Width,f.Height);
     }
     int w=Math.Max(MinimumSize.Width,Math.Min(suggested.Width,maxW));
@@ -111,6 +127,14 @@ sealed class Client : Form {
     Text="CNKD 青阳网络代理   ·   Windows 0.7.7";
     StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.None;
     Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+    tray.Icon=Icon;tray.Text="CNKD 青阳网络代理";
+    tray.DoubleClick+=(s,e)=>RestoreWindow();
+    var menu=new ContextMenuStrip();
+    menu.Items.Add("打开青阳",null,(s,e)=>RestoreWindow());
+    var disconnect=menu.Items.Add("断开连接",null,(s,e)=>{if(expected&&!busy)StopSession("tray");});
+    menu.Opening+=(s,e)=>disconnect.Enabled=expected&&!busy;
+    menu.Items.Add("退出青阳",null,(s,e)=>Close());
+    tray.ContextMenuStrip=menu;
     BackColor=Color.FromArgb(245,249,255);
     ClientSize=new Size(1030,655);
     view.Dock=DockStyle.Fill;Controls.Add(view);Controls.Add(hint);hint.BringToFront();
@@ -122,10 +146,14 @@ sealed class Client : Form {
 #endif
       await Setup();
     };
-    FormClosing+=(s,e)=>{guard.Stop();updater.Cancel();Clear();net.Dispose();};
+    FormClosing+=(s,e)=>{guard.Stop();tray.Visible=false;tray.Dispose();menu.Dispose();updater.Cancel();Clear();net.Dispose();};
     guard.Tick+=(s,e)=>{
       updater.Tick();Heartbeat();
-      if(expected&&!net.Running){End();Send(new{epoch,type="failed"});}
+      if(expected&&!busy&&endAt>0&&sessionClock.ElapsedMilliseconds>=endAt)StopSession("timer");
+      if(expected&&!busy&&(!net.Running||!net.Plan.Ready)){
+        string reason=net.Plan.Tun?"tun":"launch";
+        End();Send(new{epoch,type="failed",reason});
+      }
       if(lastSync!=default(DateTime)&&DateTime.UtcNow-lastSync>TimeSpan.FromMinutes(4)){
         Clear();view.Reload();
       }
@@ -149,6 +177,7 @@ sealed class Client : Form {
       web.Settings.AreDefaultContextMenusEnabled=false;
       web.Settings.AreDevToolsEnabled=false;
       web.Settings.IsZoomControlEnabled=true;
+      web.Settings.UserAgent+=" CNKD-Network/1"+(CapturePlan.Elevated?" CNKD-Elevated/1":"");
       web.PermissionRequested+=(s,e)=>{e.State=CoreWebView2PermissionState.Deny;};
       web.NewWindowRequested+=(s,e)=>{e.Handled=true;OpenPublic(e.Uri);};
       web.NavigationStarting+=(s,e)=>{
@@ -230,6 +259,12 @@ sealed class Client : Form {
     public Request(){policy=2;}
     public int policy {get;set;}
     public bool systemProxy {get;set;}
+    public bool tun {get;set;}
+    public int mtu {get;set;}
+    public string stack {get;set;}
+    public string dns {get;set;}
+    public string[] directApps {get;set;}
+    public int minutes {get;set;}
     public string action {get;set;}
     public string ticket {get;set;}
     public int index {get;set;}
@@ -277,17 +312,40 @@ sealed class Client : Form {
         return;
       }
       if(busy||lastSync==default(DateTime)||req.epoch!=epoch)return;
+      if(req.action=="network"){try{ReportNetwork();}catch(InvalidOperationException){}return;}
+      if(req.action=="pin"){TopMost=req.enabled;ReportNetwork();return;}
+      if(req.action=="tray"){tray.Visible=true;Hide();return;}
+      if(req.action=="timer"){
+        if(expected&&req.minutes>=0&&req.minutes<=1440){
+          endAt=req.minutes==0?0:sessionClock.ElapsedMilliseconds+req.minutes*60000L;
+          ReportNetwork();
+        }
+        return;
+      }
       if(req.action=="nodeTime"){await NodeTime(req.index,req.stamp);return;}
       if(req.action=="latency"){await Measure(req.index,req.stamp);return;}
       busy=true;
       try{
         if(req.action=="system"){
+          if(net.Plan.Tun){Send(new{epoch,type="system",on=false,note="虚拟网卡运行中，无需系统代理。"});return;}
           string note=req.index==1?(net.Ready?proxy.Enable(net.Port):"本机代理尚未就绪。"):proxy.Release();
           if(!net.Running)note=proxy.Release();
           Send(new{epoch,type="system",on=proxy.Active,note});return;
         }
         if(req.action=="stop"){
-          End();Send(new{epoch,type="stopped"});return;
+          StopSession("button");return;
+        }
+        if(req.action!="start"&&req.action!="route")return;
+        bool opening=req.action=="start"||net.Running;
+        var plan=new CapturePlan(req.tun,req.stack,req.mtu,req.dns,req.directApps);
+        if(opening&&plan.Tun){
+          stage="tun_admin";
+          if(!CapturePlan.Elevated||req.systemProxy)throw new UnauthorizedAccessException();
+          stage="tun_cancelled";
+          if(!net.Plan.Tun&&MessageBox.Show(this,"青阳将创建临时虚拟网卡并接管 IPv4 路由。请先关闭其它 VPN。继续吗？",
+            "启用虚拟网卡",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)
+            throw new OperationCanceledException();
+          token.ThrowIfCancellationRequested();
         }
         if(req.action=="route"){
           bool changing=net.Running;
@@ -306,16 +364,17 @@ sealed class Client : Form {
         if(token.IsCancellationRequested){grant.Release();return;}
         if(!response.ready){grant.Release();throw new Device.Error("node_timeout");}
         Send(new{epoch,type="switchStage",stage="launch",index=selected});
-        End(true);net.Policy=req.policy;
+        End(true);net.Policy=req.policy;net.Plan=plan;
         lease=grant;grant.Accepted(response,elapsed.ElapsedMilliseconds);
         nextProof=DateTime.UtcNow.AddMilliseconds(grant.RefreshIn);
         stage="profile";
         net.Parse(json.Serialize(new{proxies=new[]{response.route}}));
-        stage="launch";
+        stage=plan.Tun?"tun":"launch";
         await net.Start(token);token.ThrowIfCancellationRequested();
-        expected=true;
+        expected=true;sessionClock.Start();
         string proxyNote=req.systemProxy?(net.Ready?proxy.Enable(net.Port):"本机代理尚未就绪，未改变系统设置。"):"已按偏好仅启用本机端口。";
-        Send(new{epoch,type="running",port=net.Port,name=net.Name,policy=net.Policy,systemOn=proxy.Active,systemNote=proxyNote});
+        Send(new{epoch,type="running",port=net.Port,name=net.Name,policy=net.Policy,systemOn=proxy.Active,systemNote=proxyNote,tun=plan.Tun});
+        ReportNetwork();
       }finally{if(!token.IsCancellationRequested)busy=false;}
     }catch(Exception error){
       if(!token.IsCancellationRequested){
