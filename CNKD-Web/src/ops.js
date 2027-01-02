@@ -108,7 +108,7 @@ if(page==='admin'){
   const text=auto?`<div class="pulseLine" data-stale="${stale}" data-outage="${offlineCount>0}" role="status"><span>${info}</span><small>上次同步 ${clockText(data.ts)} · 每 10 秒更新</small></div>`:''
   const tiles=nodes.map(r=>nodeTile(r,sampleTs(r),`<div class="nodeTools">${button('node','编辑',r.id)}${button('history','历史读数',r.id)}${r.status==='normal'&&!r.auto?button('reading','录入负载',r.id,'btn outline','Activity'):''}</div>`,stale)).join('')
   return cards([['Cable','已登记节点',nodes.length,`会员可见 ${nodes.filter(n=>n.visible).length} 个`],['Activity','有效读数',fresh.length,'自动心跳或手动采样'],['Clock3','需要核验',need.length,'异常、未采样或已过期'],['CircleAlert','高负载',fresh.filter(r=>r.rate>=.9*r.capacity).length,'占用达到 90%']])+
-   text+(nodes.length?`<div class="loadGrid">${tiles}</div>`:block('节点登记',empty('先添加节点，再录入该节点代理业务的带宽读数。')))+`<p class="hint">${rateNote} 占用达到 70% 显示较忙，达到 90% 显示高负载。心跳反映节点上报状态，不能代替线路连通测试。</p>`
+   text+'<p class="hint">手动登记只展示带宽。接入节点服务并完成设备授权后，客户端才能使用该线路。</p>'+(nodes.length?`<div class="loadGrid">${tiles}</div>`:block('节点登记',empty('先添加节点，再录入该节点代理业务的带宽读数。')))+`<p class="hint">${rateNote} 占用达到 70% 显示较忙，达到 90% 显示高负载。心跳反映节点上报状态，不能代替线路连通测试。</p>`
  }
  function plansPage(){
   return `<div class="opPlans">${data.plans.map(p=>`<article class="opBlock planItem">
@@ -346,10 +346,11 @@ if(page==='admin'){
    ${row('会员标识',esc(ref))}${row('邮箱',`<span id="privateEmail">${esc(u.email)}</span> ${button('reveal','查看原文',ref)}`)}
    ${row('注册时间',fmt(u.joined))}${row('最近核验',fmt(u.seen))}${row('套餐',esc(u.plan))}${row('有效期至',fmt(u.expires))}
    ${row('线路授权',u.assigned?'已分配 · v'+u.revision:'未分配')}
-   ${row(u.daily?'今日上行 / 下行':'上行 / 下行',u.sampled?`${u.upload} / ${u.download} MB`:'尚未录入')}${row('用量更新时间',fmt(u.sampled))}${(u.breakdown||[]).map(b=>row(b.name+' · 自动统计','↑ '+b.up.toLocaleString()+' B　↓ '+b.down.toLocaleString()+' B')).join('')}
+   ${allocationText(u)?row('每日额度',allocationText(u)):''}
+   ${row(u.daily?'今日上行 / 下行':'上行 / 下行',u.sampled?`${u.upload} / ${u.download} MB`:'尚未录入')}${row('用量更新时间',fmt(u.sampled))}${(u.breakdown||[]).map(b=>row(esc(b.name)+' · 自动统计','↑ '+b.up.toLocaleString()+' B　↓ '+b.down.toLocaleString()+' B')).join('')}
    <div class="opFlex">${u.status==='suspended'?tools('resume','恢复会员'):(u.daily?'':tools('grant','核款开通'))+tools('delivery','更新授权')+(u.quota&&!u.auto?tools('usage','录入用量'):'')+tools('freeze','暂停会员')}${u.assigned?tools('withdraw','撤回授权'):''}</div>
    ${d.logins?row('有效登录',d.logins.count+' 个')+row('最晚到期',fmt(d.logins.latest))+'<div class="opFlex">'+(d.logins.count?tools('logoutMember','撤销全部登录'):'')+'</div>':''}
-   <h3>设备管理 · ${(d.devices||[]).filter(v=>v.online).length} / 2 在线</h3>${(d.devices||[]).map(v=>`<div class="deviceEntry"><div><b>${esc(v.platform)} · ${esc(v.id.slice(0,8))}</b><small>最近验证 ${fmt(v.seen)}</small></div>${v.blocked?badge('已停用','neutral'):v.online?badge(v.node+' · 在线','positive'):badge('离线','neutral')}${button(v.blocked?'restoreDevice':'blockDevice',v.blocked?'恢复设备':'停用设备',ref+':'+v.id,v.blocked?'opLink':'opDanger')}</div>`).join('')||'<p>暂无设备连接记录。</p>'}<p>停用针对本次安装生成的设备密钥。若怀疑账号外借，请同时暂停该会员。</p>
+   <h3>设备管理 · ${(d.devices||[]).filter(v=>v.online).length} / 2 在线</h3>${(d.devices||[]).map(v=>`<div class="deviceEntry"><div><b>${esc(v.platform)} · ${esc(v.id.slice(0,8))}</b><small>最近验证 ${fmt(v.seen)}${v.online&&v.leaseUntil?' · 如未续期，名额于 '+clockText(v.leaseUntil)+' 释放':''}</small></div>${v.blocked?badge('已停用','neutral'):v.online?badge(v.node+' · 在线','positive'):badge('离线','neutral')}${button(v.blocked?'restoreDevice':'blockDevice',v.blocked?'恢复设备':'停用设备',ref+':'+v.id,v.blocked?'opLink':'opDanger')}</div>`).join('')||'<p>暂无设备连接记录。</p>'}<p>停用针对本次安装生成的设备密钥。若怀疑账号外借，请同时暂停该会员。</p>
    <h3>用量明细</h3>${table(['统计时间','上传 / 下载（MB）','变动'],(d.samples||[]).map(r=>[stamp(r.ts),r.upload+' / '+r.download,delta(r)]))}
    <h3>权益记录</h3>${table(['时间','来源','套餐','天数'],d.history.map(h=>[fmt(h.ts),esc(h.via),esc(h.plan),h.days||'长期']))}`)
  }

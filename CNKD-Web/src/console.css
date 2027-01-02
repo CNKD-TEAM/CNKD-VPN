@@ -127,3 +127,20 @@ body.nextClient #signed #stopClock{position:absolute;right:16px;top:14px;z-index
  #signed .timerChoices button{font-size:11px}
  #signed .captureChoices button{flex-direction:column}
 }
+
+/* Keep account telemetry visibly separate from the local session. */
+#signed #flowOwner,#signed #configDiff .diffActions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#signed #flowOwner{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:10px}
+#signed #flowOwner b{color:var(--ink);font-size:14px}
+#signed #configDiff,#signed #scopePreview{display:grid;gap:7px;background:var(--canvas);color:var(--ink);padding:13px 15px;border-radius:13px;font-size:13px;line-height:1.5}
+#signed #configDiff>div:not(.diffActions){display:grid;grid-template-columns:5em 1fr;gap:6px}
+#signed #configDiff b{overflow-wrap:anywhere;font-weight:500}
+#signed #configDiff span{color:var(--muted)}
+#signed #configDiff strong{color:var(--accent)}
+#signed #configDiff button{font-weight:600;color:var(--accent);min-height:34px}
+#signed #loadPreset{min-width:0;max-width:55%}
+#signed #networkPage #savePreset{flex-shrink:0}
+@media(max-width:470px){
+ #signed #flowOwner{gap:2px;align-items:start;flex-direction:column}
+ #signed .netSession{flex-wrap:wrap}
+}

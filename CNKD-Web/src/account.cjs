@@ -33,7 +33,7 @@ module.exports=({a,ic,word,skyline,iconFor})=>{
  ${quick}
  <div class="insetAccount" id="routePanel" hidden><div class="lineHeading"><h3>${ic('Network',17)} 快捷线路</h3><button class="text" id="quickCheck" hidden>${ic('Gauge',16)}<span>测延迟</span></button><button class="text" id="seeRoutes">全部线路 ${ic('ChevronRight',15)}</button></div>
  <div class="accountChoices" id="quickRoutes"></div>
- <div class="bestRow" hidden><span id="bestNote" role="status"></span><button id="useBest" class="text" hidden>切换至最快</button></div></div>
+ <div class="bestRow" hidden><span id="bestNote" role="status"></span><button id="useBest" class="text" hidden>使用建议线路</button></div></div>
  ${traffic}
  ${routing}
  <div class="insetAccount" id="localAccess" hidden><div class="accountRow" id="copyLine" hidden><span>${ic('Cable')} HTTP / SOCKS</span><button id="copyAddress" title="复制本机地址"><span id="listenAddress"></span>${ic('Copy',15)}</button></div>
@@ -59,7 +59,7 @@ module.exports=({a,ic,word,skyline,iconFor})=>{
  <div class="accountRow"><span>免登录至</span><b id="loginDeadline"></b></div>
  <div id="loginRail" hidden><progress id="loginRemaining" max="100" value="0" aria-label="本机登录剩余时间比例"></progress><span id="remainingDays"></span></div>
  <p class="hint" id="loginNote"></p><button id="signOutHere" class="text">${ic('LogOut',16)} 退出本机登录</button>
- </article><div class="insetAccount" id="devicesPanel" hidden><div class="lineHeading"><h3>${ic("MonitorSmartphone",18)} 连接设备</h3><strong id="onlineCount"></strong></div><div id="myDevices"></div><p>每个账号最多两台同时连接。切换设备前请先断开，意外离线后名额约 100 秒释放。如发现陌生设备，请联系管理员停用。</p></div><div class="insetAccount"><h3>CNKD 一证通行</h3><p id="myProfile"></p><p id="accountRef"></p><p>用户名和已验证邮箱来自一证通行。请始终使用同一账号登录网页和客户端。</p></div></section>
+ </article><div class="insetAccount" id="devicesPanel" hidden><div class="lineHeading"><h3>${ic("MonitorSmartphone",18)} 连接设备</h3><strong id="onlineCount"></strong></div><div id="myDevices"></div><p>每个账号最多两台同时连接。切换设备前请先断开，租约自动续期，时间为北京时间。意外离线后名额约 100 秒释放。如发现陌生设备，请联系管理员停用。</p></div><div class="insetAccount"><h3>CNKD 一证通行</h3><p id="myProfile"></p><p id="accountRef"></p><p>用户名和已验证邮箱来自一证通行。请始终使用同一账号登录网页和客户端。</p></div></section>
  <section data-section="3" hidden><div class="insetAccount" id="devicePreferences"><h3>同步后的操作</h3><div class="flowWrap">${['每次询问','尝试连接','仅同步'].map((n,i)=>`<button data-startup="${i}" aria-pressed="${!i}">${n}</button>`).join('')}</div><p>本机会为当前账号记住上次成功连接的线路。选择「仅同步」会恢复选择并保持断开。</p>
  <div id="checkPreferences" hidden><div class="accountRow"><span>${ic('Gauge',17)} 自动测延迟</span><button id="checkPref" role="switch" class="toggle" aria-label="自动测延迟" aria-checked="false"><i></i></button></div><p>加载线路后检测一次节点延迟。只显示建议，切换前由你确认。</p></div>
  <div id="proxyPreferences" hidden><div class="accountRow"><span>${ic('Monitor',17)} <span id="prefLabel">连接后询问系统代理</span></span><button id="proxyPref" role="switch" class="toggle" aria-label="连接后询问系统代理" aria-checked="false"><i></i></button></div><p id="prefNote">开启后，连接成功时会弹出 Windows 确认框。关闭后仅提供本机地址。修改从下次连接起生效。</p></div></div>

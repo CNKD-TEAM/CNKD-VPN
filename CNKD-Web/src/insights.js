@@ -1,4 +1,4 @@
-function networkInsights({native,capable,android,send,openTests,change}){
+function networkInsights({native,capable,android,send,openTests,change,edited}){
  const policies=['全局','绕过局域网','绕过局域网和大陆']
  const modes=['进入青阳的流量通过所选线路转发。','本地网络 IPv4 地址直连，其他流量通过所选线路。','局域网与大陆 IPv4 网段直连，其他流量通过所选线路。'+(android?'':' .cn 域名也直连，分流时会在本机解析域名。')]
  const text=(id,value)=>$('#'+id).textContent=value
@@ -18,7 +18,7 @@ function networkInsights({native,capable,android,send,openTests,change}){
   if(active>=0&&!confirm('切换到「'+policies[next]+'」会重新连接当前线路，现有连接会中断。继续吗？'))return
   if(active>=0){
    previousPolicy=policy;policy=next;updatePolicy();change()
-  }else{save(next);updatePolicy()}
+  }else{save(next);updatePolicy();edited()}
  }
  $('#openTests').onclick=openTests
  let range=60,previous=null,samples=[],lastAccount='',late=false,inspectTime=null
@@ -259,6 +259,7 @@ function networkInsights({native,capable,android,send,openTests,change}){
  return {configure,connected,feed,result,
   late:()=>{if(!late){late=true;draw()}},
   policy:()=>policy,
+  restore:n=>{previousPolicy=null;save(n);updatePolicy()},
   pick:()=>{if(enabled){previousPolicy=policy;policy=Number($('#askMode').value);updatePolicy()}},
   ask:()=>{$('#askMode').value=String(policy)},
   lock:v=>{locked=v;if(!v)pump();else drawTests();updatePolicy()},

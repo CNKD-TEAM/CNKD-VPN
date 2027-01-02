@@ -40,9 +40,13 @@ for(const offline of [false,true]){
  const logo=asset('logo.png',fs.readFileSync(join('src/media/logo.png')))
  const favicon=asset('cnkd.png',fs.readFileSync(join('src/media/cnkd.png')))
  const css=asset('style.css',['app','site','responsive','connect','adaptive','ops','flags','polish','public','scenes','insights','refine','dashboard','console'].map(n=>read(n+'.css')).join('\n').replaceAll('coast.webp',path.basename(wave)))
- const script=asset('site.js',"'use strict';\n"+read('curve.js')+'\n;'+read('site.js')+'\n;'+read('network-ui.js')+'\n;'+read('experience.js')+'\n;'+read('insights.js')+'\n;'+read('connection.js')+'\n;'+read('account.js')+'\n;'+read('ops.js'))
+ const shared="'use strict';\n"+['curve','site','network-ui','experience'].map(n=>read(n+'.js')).join('\n;')
+ const script=asset('site.js',shared)
+ const clientJS=asset('member.js',"'use strict';\n"+['insights','connection','profiles','account'].map(n=>read(n+'.js')).join('\n;'))
+ const adminJS=asset('admin.js',"'use strict';\n"+read('ops.js'))
  emit('lucide.txt',read('LUCIDE-LICENSE.txt'))
  for(const [id,[title,summary]] of Object.entries(docs)){
+  const extra=id==='app'?clientJS:id==='admin'?adminJS:null
   const root=!offline?'/':id==='home'||id==='404'?'./':'../'
   const url=k=>root+(k==='home'?'':k+'/')+(offline?'index.html':'')
   const a=(k,label,cls='',anchor='')=>`<a href="${url(k)+anchor}" class="${cls}" ${id===k?'aria-current="page"':''}>${label}</a>`
@@ -65,7 +69,7 @@ for(const offline of [false,true]){
 ${id==='404'||id==='admin'?'<meta name="robots" content="noindex">':`<link rel="canonical" href="https://vpn.cnkd.fun/${id==='home'?'':id+'/'}">`}
 ${id==='app'&&!offline?'<link rel="manifest" href="/app/manifest.webmanifest"><meta name="robots" content="noindex">':''}
 <link rel="icon" type="image/png" href="${root+favicon}"><link rel="stylesheet" href="${root+css}">
-<script src="${root+script}" defer></script></head><body data-page="${id}"${['admin','app'].includes(id)?'':' class="publicSite"'}>
+<script src="${root+script}" defer></script>${extra?'<script src="'+root+extra+'" defer></script>':''}</head><body data-page="${id}"${['admin','app'].includes(id)?'':' class="publicSite"'}>
 <a class="skip" href="#main">跳至主要内容</a>
 <header class="top"><div class="frame flex">${brand}<nav id="menu" aria-label="主导航">${nav}</nav>
 <div class="tools flex"><button class="square" id="theme" title="切换外观" aria-label="切换深浅外观" aria-pressed="false">${ic('Moon',19)}${ic('Sun',19)}</button>
@@ -85,7 +89,7 @@ ${a('app',ic('UserRound',16)+'一证通行','btn dark')}<button class="square" i
  for(const f of fs.readdirSync(out,{recursive:true})){
    const disk=path.join(out,f),rel=f.replaceAll('\\','/')
    if(fs.statSync(disk).isFile()&&!published.has(rel)){
-     if(/^assets\/(logo|cnkd|coast|style|site|service-[a-z]+|(?:hk|kr|us)-(?:day|night))\.[a-f0-9]{16}\.(png|webp|css|js)$/.test(rel))fs.unlinkSync(disk)
+     if(/^assets\/(logo|cnkd|coast|style|site|admin|member|service-[a-z]+|(?:hk|kr|us)-(?:day|night))\.[a-f0-9]{16}\.(png|webp|css|js)$/.test(rel))fs.unlinkSync(disk)
      else throw Error('Unexpected file in output '+rel)
    }
  }

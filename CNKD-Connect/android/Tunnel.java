@@ -28,6 +28,22 @@ public final class Tunnel extends VpnService {
         return "系统 VPN";
     }
     static volatile Runnable notifyPage;
+    // Bound to the same Activity as notifyPage. Invalidate outstanding grants
+    // on the main thread *before* queuing native teardown on the worker.
+    interface StopRequest { void stop(String cause); }
+    static StopRequest stopRequest;
+    static boolean paused(Context ctx){
+        return ctx.getSharedPreferences("vpn-routing",0).getBoolean("paused",false);
+    }
+    static void pause(Context ctx,boolean value){
+        ctx.getSharedPreferences("vpn-routing",0).edit().putBoolean("paused",value).apply();
+    }
+    private void externalStop(String cause){
+        if(instance!=this||config==null)return;
+        pause(this,true);
+        if(stopRequest!=null)stopRequest.stop(cause);
+        else stop(this,null);
+    }
     private static final ExecutorService worker=Executors.newSingleThreadExecutor();
     private static final Handler main=new Handler(Looper.getMainLooper());
     // Only accessed on the main thread. Android keeps the service bound while
@@ -76,7 +92,7 @@ public final class Tunnel extends VpnService {
     }
     private void end(){
         if(activeCore==core)activeCore=null;
-        if(core!=null)try{core.stopLoop();}catch(Exception ignored){}
+        if(core!=null)try{core.stopLoop();}catch(Exception|LinkageError ignored){}
         core=null;
         if(fd!=null)try{fd.close();}catch(Exception ignored){}
         fd=null;
@@ -87,7 +103,8 @@ public final class Tunnel extends VpnService {
         n.createNotificationChannel(new NotificationChannel("connection","连接状态",NotificationManager.IMPORTANCE_LOW));
         int flags=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
         PendingIntent back=PendingIntent.getActivity(this,0,new Intent(this,Main.class),flags);
-        PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,Tunnel.class).setAction(STOP),flags);
+        PendingIntent stop=PendingIntent.getService(this,sequence,
+            new Intent(this,Tunnel.class).setAction(STOP).putExtra("seq",sequence),flags);
         Notification notification=new Notification.Builder(this,"connection")
             .setSmallIcon(android.R.drawable.ic_lock_lock).setContentTitle("CNKD 青阳网络代理")
             .setContentText("设备 VPN 服务运行中").setContentIntent(back).setOngoing(true)
@@ -95,10 +112,13 @@ public final class Tunnel extends VpnService {
         startForeground(35,notification);
     }
     public int onStartCommand(Intent intent,int flags,int startId){
-        if(intent==null||STOP.equals(intent.getAction())){
-            stop(this,null);return START_NOT_STICKY;
-        }
+        if(intent==null){stop(this,null);return START_NOT_STICKY;}
         final int id=intent.getIntExtra("seq",-1);
+        if(STOP.equals(intent.getAction())){
+            if(id==sequence&&config!=null)externalStop("notification");
+            else if(config==null)stopSelf(startId);
+            return START_NOT_STICKY;
+        }
         foreground();
         if(id!=sequence||config==null){
             if(config==null){
@@ -152,7 +172,8 @@ public final class Tunnel extends VpnService {
     }
     @Override public void onRevoke(){
         final int id=sequence;
-        main.post(()->{if(instance==this&&sequence==id)stop(this,null);});
+        // Android can invoke this callback on a Binder thread.
+        main.post(()->{if(instance==this&&sequence==id)externalStop("system");});
     }
     @Override public void onDestroy(){
         if(instance==this)instance=null;

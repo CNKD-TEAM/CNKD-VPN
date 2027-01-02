@@ -8,6 +8,12 @@ module.exports=ic=>{
   <div class="winOnly">${options()}</div>
   <button class="phoneOnly" id="vpnQuick">${ic('ShieldCheck',19)} Android VPN <span id="vpnSummary"></span>${ic('ChevronRight',15)}</button>
   <small id="captureNote"></small>
+  <div id="configDiff" hidden aria-label="配置比较">
+   <strong id="diffReason"></strong>
+   <div><span>上次成功</span><b id="prevSetup"></b></div>
+   <div><span>当前设置</span><b id="nextSetup"></b></div>
+   <div class="diffActions"><button class="text" id="restoreSetup">恢复上次配置</button><button class="text" id="checkSetup">核对设置 ›</button></div>
+  </div>
  </article>`
  const controls=`<div id="windowTools" hidden><button class="square" id="pinWindow" title="窗口置顶" aria-label="窗口置顶" aria-pressed="false">${ic('Pin')}</button><button id="toTray" class="square" title="最小化到托盘" aria-label="最小化到托盘">${ic('Minimize2')}</button></div>`
  const timer=`<button id="stopClock" hidden title="定时断开">${ic('Timer',16)}<span>定时断开</span></button>`
@@ -36,6 +42,9 @@ module.exports=ic=>{
   <label class="netRow">MTU<select id="tunMtu">${[1280,1350,1400,1420,1480,1500].map(n=>`<option value="${n}">${n} 字节</option>`).join('')}</select></label>
   <label class="netRow">DNS<select id="tunDns"><option value="auto">默认双源</option><option value="cloudflare">Cloudflare</option><option value="google">Google</option></select></label>
   <small id="dnsCaption"></small>
+  <div id="scopePreview"><b>分流预览</b><p id="scopeText"></p></div>
+  <div class="lineHeading"><button class="text" id="savePreset">保存为预设</button><select id="loadPreset" aria-label="应用网络预设"><option value="">选择预设</option></select></div>
+  <button class="text" id="clearPreset" hidden>删除当前预设</button>
   <p class="netNotice" id="netNotice" role="status"></p>
  </article>
  <div class="netStack">
@@ -48,6 +57,12 @@ module.exports=ic=>{
    <div class="phoneOnly"><p>选择不经过 VPN 的应用。名单保存在本机，适用于所有账号，断开后可修改。</p>
     <button id="pickApps" class="btn outline">${ic('LayoutGrid',16)} 选择绕过应用</button>
    </div>
+  </article>
+  <article class="insetAccount" id="netCheck">
+   <div class="lineHeading"><h3>连接自查</h3><button id="runCheck" class="text">检查本机</button></div>
+   <p id="checkResult" role="status">核对套餐、设备名额、节点心跳和本机状态。不会更改系统设置。</p>
+   <button class="text" id="nextCheck" hidden></button>
+   <details id="checkReport" hidden><summary>查看脱敏报告</summary><textarea rows="5" id="reportText" readonly aria-label="本机自查报告"></textarea><small>仅在本页生成，可选择文字复制。</small></details>
   </article>
   <article class="insetAccount" id="netTimer">
    <div class="lineHeading">${heading('Timer','定时断开')}<b id="timeLeft"></b></div>

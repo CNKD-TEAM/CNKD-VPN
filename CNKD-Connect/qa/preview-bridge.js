@@ -1,8 +1,12 @@
 // Synthetic, in-memory bridge only, included in the standalone review file.
 const mode=demo.mode,phone=demo.mobile
-const agent=(phone?'Android CNKD-Android/1':'Windows CNKD-Desktop/1 CNKD-Elevated/1 CNKD-AutoProxy/1 CNKD-SystemProxy/1')+' CNKD-Preview/1 CNKD-Network/1 CNKD-Device/6 CNKD-Update/0.7.7 CNKD-SessionUI/1 CNKD-Routing/1 CNKD-Probes/10 CNKD-TTFB/1 CNKD-NodeRTT/1 CNKD-Transfer/1'
+const agent=(phone?'Android CNKD-Android/1':'Windows CNKD-Desktop/1 CNKD-Elevated/1 CNKD-AutoProxy/1 CNKD-SystemProxy/1')+' CNKD-Preview/1 CNKD-Network/1 CNKD-Device/6 CNKD-Update/0.7.8 CNKD-SessionUI/1 CNKD-Routing/1 CNKD-Probes/10 CNKD-TTFB/1 CNKD-NodeRTT/1 CNKD-Transfer/1'
 const demoNavigator={userAgent:agent,onLine:true,clipboard:{writeText:async()=>{throw Error('offline')}}}
 const prefs=new Map([['cnkd-theme',demo.dark?'dark':'light'],['cnkd-choice-preview',mode==='first'?'0':'1']])
+// The live scene represents a previously validated connection.
+if(mode!=='first')prefs.set('cnkd-success-preview',JSON.stringify(phone?
+ {version:1,node:1,mode:'vpn',policy:2,mtu:1400,dns:'auto',revision:0}:
+ {version:1,node:1,mode:'system',policy:2}))
 if(mode==='upgrade')prefs.set('cnkd-client-version','0.7.3')
 // The sandbox cannot use persistent storage. Restart only this simulated client.
 for(const [key,value] of demo.saved||[])prefs.set(key,value)
@@ -30,7 +34,7 @@ const profile=()=>{
  while(seq<n)samples.push(point(start+6*++seq,seq+50))
  const latest=samples.at(-1),upload=Math.floor(upBytes/1e6),download=Math.floor(downBytes/1e6)
  const nodes=routes.map((v,i)=>({...v,region:['HK','KR','US'][i],capacity:[20,20,200][i],status:'normal',health:'ready',auto:true,upMbps:1,downMbps:[4,6,19][i],rate:[5,7,20][i],heartbeat:now,sampled:now}))
- return {...latest,upload,download,routes,status:'active',nodes,quota:50,plan:'青阳 · 长期全节点',daily:true,sampled:latest.ts,
+ return {...latest,upload,download,routes,status:'active',nodes,quota:50,reserved:Math.ceil((upBytes+downBytes)/16000000)*16000000,plan:'青阳 · 长期全节点',daily:true,sampled:latest.ts,
   samples:[0,1,2,3,4,5,6,8].map((d,i)=>({kind:'daily',ts:latest.ts-d*86400,upload:i?350+i*180:upload,download:i?Math.floor(rates[i]*1582):download})),
   breakdown:nodes.map((r,i)=>({...r,up:[upBytes-300000000,200000000,100000000][i],down:[downBytes-3100000000,1800000000,1300000000][i]})),
   devices:[{id:'local-01',platform,online:run,node:routes[id].name}],history:[{ts:start-5*86400,via:'后台开通',plan:'青阳 · 长期全节点',quota:50}]}
@@ -76,7 +80,7 @@ bridge.postMessage=raw=>{
  if(m.action==='start'||m.action==='route'&&run){
   id=m.index;run=true;tun=!!m.tun;systemOn=!!m.systemProxy
   emit({type:'switchStage',index:id,stage:'launch'},550)
-  emit({type:'running',tun,name:routes[id].name,port:phone?-1:12501,policy:m.policy,systemOn:!!m.systemProxy,systemNote:'演示环境，不会更改电脑设置。'},820);setTimeout(report,830)
+  emit({type:'running',attemptId:m.attemptId,node:routes[id].id,tun,name:routes[id].name,port:phone?-1:12501,policy:m.policy,systemOn:!!m.systemProxy,systemNote:'演示环境，不会更改电脑设置。'},820);setTimeout(report,830)
  }
  if(m.action==='clear'||m.action==='stop'){run=false;emit({type:'stopped'},150)}
  if(m.action==='system')emit({type:'system',on:!!m.index,note:'演示环境，不会更改电脑设置。'})

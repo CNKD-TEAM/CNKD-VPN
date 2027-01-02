@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: System.Reflection.AssemblyTitle("CNKD 青阳网络代理")]
 [assembly: System.Reflection.AssemblyProduct("CNKD 青阳网络代理")]
 [assembly: System.Reflection.AssemblyCompany("CNKD")]
-[assembly: System.Reflection.AssemblyVersion("0.7.7.0")]
+[assembly: System.Reflection.AssemblyVersion("0.7.8.0")]
 sealed class Client : Form {
   const string Home="https://vpn.cnkd.fun/app/";
   readonly WebView2 view=new WebView2();
@@ -30,7 +30,15 @@ sealed class Client : Form {
     Show();WindowState=FormWindowState.Normal;Activate();tray.Visible=false;
   }
   void StopSession(string cause){
-    End();Send(new{epoch,type="stopped",cause});
+    var previous=net.Plan;
+    string proxyNote=End();
+    bool cleanupPending=proxy.Active;
+    if(previous.Tun){
+      try{cleanupPending|=previous.FindAdapter()!=null;}
+      catch(System.Net.NetworkInformation.NetworkInformationException){cleanupPending=true;}
+      proxyNote=cleanupPending?"请核对虚拟网卡和系统代理。":"本次虚拟网卡已释放。";
+    }
+    Send(new{epoch,type="stopped",cause,proxyNote,cleanupPending});
   }
   void ReportNetwork(){
     string adapter=net.Plan.Tun?net.Plan.Adapter:"";
@@ -53,11 +61,12 @@ sealed class Client : Form {
   int selected;
   string[] names;
   int[] nodes;
-  void End(bool replaced=false){
+  string End(bool replaced=false){
     if(!replaced){endAt=0;sessionClock.Reset();}
     probes.Cancel();probes.Dispose();probes=new CancellationTokenSource();
-    var old=lease;lease=null;expected=false;proxy.Release();net.Clear();
+    var old=lease;lease=null;expected=false;string note=proxy.Release();net.Clear();
     if(old!=null&&!replaced)old.Release();
+    return note;
   }
   async void Heartbeat(){
     var current=lease;
@@ -124,7 +133,7 @@ sealed class Client : Form {
 #else
     proxy.Release(true);
 #endif
-    Text="CNKD 青阳网络代理   ·   Windows 0.7.7";
+    Text="CNKD 青阳网络代理   ·   Windows 0.7.8";
     StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.None;
     Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
     tray.Icon=Icon;tray.Text="CNKD 青阳网络代理";
@@ -173,7 +182,7 @@ sealed class Client : Form {
       web.Settings.IsPasswordAutosaveEnabled=false;
       web.Settings.IsGeneralAutofillEnabled=false;
       web.Settings.AreHostObjectsAllowed=false;
-      web.Settings.UserAgent+=" CNKD-Desktop/1 CNKD-SystemProxy/1 CNKD-AutoProxy/1 CNKD-Device/6 CNKD-Update/0.7.7 CNKD-SessionUI/1 CNKD-Routing/1 CNKD-Switch/1 CNKD-Transfer/1 CNKD-NodeRTT/1 CNKD-TTFB/1 CNKD-Probes/"+Network.ProbeCount;
+      web.Settings.UserAgent+=" CNKD-Desktop/1 CNKD-SystemProxy/1 CNKD-AutoProxy/1 CNKD-Device/6 CNKD-Update/0.7.8 CNKD-SessionUI/1 CNKD-Routing/1 CNKD-Switch/1 CNKD-Transfer/1 CNKD-NodeRTT/1 CNKD-TTFB/1 CNKD-Probes/"+Network.ProbeCount;
       web.Settings.AreDefaultContextMenusEnabled=false;
       web.Settings.AreDevToolsEnabled=false;
       web.Settings.IsZoomControlEnabled=true;
@@ -251,11 +260,12 @@ sealed class Client : Form {
     }catch(Exception){}finally{measuring--;}
     times.Sort();
     if(!token.IsCancellationRequested&&nodes!=null&&index<nodes.Length&&nodes[index]==id)
-      Send(new{type="nodeTime",epoch,index,stamp,ms=times.Count==2?(times[0]+times[1]+1)/2:times.Count>0?times[times.Count/2]:-1});
+      Send(new{type="nodeTime",epoch,index,stamp,ms=(id<=0||id>=Sites.Length)?-2:times.Count==2?(times[0]+times[1]+1)/2:times.Count>0?times[times.Count/2]:-1});
   }
   public class Request {
     public bool enabled {get;set;}
     public int stamp {get;set;}
+    public int attemptId {get;set;}
     public Request(){policy=2;}
     public int policy {get;set;}
     public bool systemProxy {get;set;}
@@ -377,7 +387,7 @@ sealed class Client : Form {
         await net.Start(token);token.ThrowIfCancellationRequested();
         expected=true;sessionClock.Start();
         string proxyNote=req.systemProxy?(net.Ready?proxy.Enable(net.Port):"本机代理尚未就绪，未改变系统设置。"):"已按偏好仅启用本机端口。";
-        Send(new{epoch,type="running",port=net.Port,name=net.Name,policy=net.Policy,systemOn=proxy.Active,systemNote=proxyNote,tun=plan.Tun});
+        Send(new{epoch,type="running",attemptId=req.attemptId,node,port=net.Port,name=net.Name,policy=net.Policy,systemOn=proxy.Active,systemNote=proxyNote,tun=plan.Tun});
         ReportNetwork();
       }finally{if(!token.IsCancellationRequested)busy=false;}
     }catch(Exception error){

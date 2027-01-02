@@ -48,8 +48,10 @@ def end_session(sid):
         retire(c,"session_id=?",(sid,))
 
 def get_devices(c,sub):
+    now=s.now()
     return [dict(id=r["finger"][:20],platform=r["platform"],seen=r["last_seen"],blocked=bool(r["blocked"]),
-                 online=bool(r["deadline"] and r["deadline"]>s.now()),node=r["name"] if r["deadline"] and r["deadline"]>s.now() else None)
+                 online=(r["deadline"] or 0)>now,node=r["name"] if (r["deadline"] or 0)>now else None,
+                 leaseUntil=r["deadline"] if (r["deadline"] or 0)>now else None)
       for r in c.execute("""SELECT d.*,l.deadline,n.name FROM device_registry d
         LEFT JOIN device_leases l ON l.subject=d.subject AND l.finger=d.finger
         LEFT JOIN circuit k ON l.key_id=k.key_id LEFT JOIN nodes n ON k.node=n.id

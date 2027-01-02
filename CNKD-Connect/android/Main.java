@@ -25,6 +25,11 @@ public final class Main extends Activity {
     final ExecutorService tests=Executors.newFixedThreadPool(2);
     private JSONArray targets=new JSONArray();
     private VpnOptions plan;
+    private int attemptId;
+    private boolean explicitStart;
+    void externalStop(String cause){
+        disconnect(()->send("stopped","cause",cause));
+    }
     private long stopAt;
     private final Runnable timer=new Runnable(){
         public void run(){
@@ -36,7 +41,7 @@ public final class Main extends Activity {
     };
     void reportNetwork(){
         send("network","ready",online&&Tunnel.running,"adapter",online?Tunnel.adapterName():"",
-            "bypassCount",VpnOptions.exclusions(this).size(),
+            "bypassCount",VpnOptions.exclusions(this).size(),"bypassRevision",VpnOptions.revision(this),
             "secondsLeft",Math.max(0,(stopAt-SystemClock.elapsedRealtime()+999)/1000));
     }
     private static final String[] SITES={"","192.0.2.101","192.0.2.102","192.0.2.103"};
@@ -44,7 +49,7 @@ public final class Main extends Activity {
     void nodeTime(int i,int stamp){
         if(nodes==null||i<0||i>=nodes.length()||nodeTests>=3)return;
         int id=nodes.optInt(i),before=epoch;
-        if(id<1||id>=SITES.length){send("nodeTime","index",i,"stamp",stamp,"ms",-1);return;}
+        if(id<1||id>=SITES.length){send("nodeTime","index",i,"stamp",stamp,"ms",-2);return;}
         nodeTests++;
         tests.execute(()->{
             java.lang.Process p=null;
@@ -110,7 +115,7 @@ public final class Main extends Activity {
         settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         targets=Tunnel.probeTargets(this);
-        settings.setUserAgentString(settings.getUserAgentString()+" CNKD-Android/1 CNKD-Device/6 CNKD-Network/1 CNKD-Update/0.7.7 CNKD-SessionUI/1 CNKD-Routing/1 CNKD-Switch/1 CNKD-Transfer/1 CNKD-NodeRTT/1 CNKD-TTFB/1 CNKD-Probes/"+targets.length());
+        settings.setUserAgentString(settings.getUserAgentString()+" CNKD-Android/1 CNKD-Device/6 CNKD-Network/1 CNKD-Update/0.7.8 CNKD-SessionUI/1 CNKD-Routing/1 CNKD-Switch/1 CNKD-Transfer/1 CNKD-NodeRTT/1 CNKD-TTFB/1 CNKD-Probes/"+targets.length());
         CookieManager.getInstance().setAcceptThirdPartyCookies(view,false);
         view.setWebChromeClient(new WebChromeClient());
         view.setWebViewClient(new WebViewClient(){
@@ -137,6 +142,7 @@ public final class Main extends Activity {
         });
         view.addJavascriptInterface(new Bridge(),"CNKDAndroid");
         Tunnel.notifyPage=callback;
+        Tunnel.stopRequest=this::externalStop;
         updater=new Updater(this);main.postDelayed(checkRelease,16000);
         view.loadUrl(HOME);
     }
@@ -198,7 +204,8 @@ public final class Main extends Activity {
             clear();epoch=msg.getInt("epoch");
             names=msg.getJSONArray("names");nodes=msg.getJSONArray("nodes");
             if(names.length()<1||names.length()!=nodes.length())throw new JSONException("nodes");
-            selected=0;send("ready","nodes",names);return;
+            selected=0;send("ready","nodes",names,"manualOnly",Tunnel.paused(this),
+                "bypassRevision",VpnOptions.revision(this));return;
         }
         if(names==null||epoch!=msg.optInt("epoch",-2))return;
         if(action.equals("network")){reportNetwork();return;}
@@ -218,8 +225,32 @@ public final class Main extends Activity {
         }
         if(action.equals("nodeTime")){nodeTime(msg.getInt("index"),msg.getInt("stamp"));return;}
         if(action.equals("latency")){measure(msg.getInt("index"),msg.getInt("stamp"));return;}
-        if(action.equals("route")||action.equals("start")){
+        boolean opening=action.equals("start")||(action.equals("route")&&online);
+        if(opening){
+            if(switching||waiting||permission!=-1||ticket!=null)return;
+            explicitStart=msg.optBoolean("manual",false);
+            if(!explicitStart&&Tunnel.paused(this)){
+                // Older membership pages do not distinguish a button press from
+                // autostart. Require a local confirmation before resuming.
+                if(msg.has("manual")||isFinishing()){send("stopped","cause","system");return;}
+                final int current=gen;
+                new android.app.AlertDialog.Builder(this)
+                    .setTitle("恢复 VPN 连接？")
+                    .setMessage("已从系统或通知栏断开。仅在你确认后重新连接。")
+                    .setNegativeButton("保持断开",(d,w)->{if(current==gen)send("stopped","cause","system");})
+                    .setOnCancelListener(d->{if(current==gen)send("stopped","cause","system");})
+                    .setPositiveButton("连接",(d,w)->{
+                        if(current!=gen||isDestroyed()||!loaded)return;
+                        try{handle(msg.put("manual",true));}catch(Exception e){fail("profile");}
+                    }).show();
+                return;
+            }
+            attemptId=msg.optInt("attemptId",0);
             plan=new VpnOptions(this,msg);
+            if(!explicitStart&&msg.has("bypassRevision")&&msg.optLong("bypassRevision",-1)!=plan.revision){
+                send("failed","reason","apps_changed");return;
+            }
+            gen++;
             policy=msg.optInt("policy",2);
             if(policy<0||policy>2)throw new JSONException("policy");
         }
@@ -265,14 +296,18 @@ public final class Main extends Activity {
             String config=Tunnel.build(this,data.getJSONObject("route"),mode,options);
             final Device obtained=grant;
             main.post(()->{
-                if(g!=gen||isDestroyed()){if(!io.isShutdown())io.execute(obtained::close);return;}
+                if(g!=gen||isDestroyed()){
+                    if(!io.isShutdown())io.execute(obtained::close);
+                    else new Thread(obtained::close,"release-late-lease").start();
+                    return;
+                }
                 if(switching){Tunnel.revoke();switching=false;}
                 send("switchStage","stage","launch","index",selected);
                 lease=obtained;
                 launch(config,options);
             });
         }catch(Exception e){
-            if(grant!=null){Device failed=grant;if(!io.isShutdown())io.execute(failed::close);}
+            if(grant!=null)grant.close();
             String reason=e instanceof Device.Denied?((Device.Denied)e).reason:grant!=null?"profile":"device_response";
             main.post(()->{if(g==gen)fail(reason);});
         }
@@ -313,7 +348,9 @@ public final class Main extends Activity {
         if(names==null||isDestroyed())return;
         if(waiting&&Tunnel.running){
             waiting=false;online=true;scheduleProof(lease,false);if(!online)return;
-            send("running","name",names.optString(selected),"port",-1,"policy",policy);
+            if(explicitStart)Tunnel.pause(this,false);
+            send("running","name",names.optString(selected),"port",-1,"policy",policy,
+                "attemptId",attemptId,"node",lease.node,"bypassRevision",plan.revision);
             reportNetwork();
         }else if(waiting){fail("launch");}
         else if(online&&!Tunnel.running){releaseLease();send("stopped");}
@@ -350,7 +387,7 @@ public final class Main extends Activity {
     }
     @Override protected void onDestroy(){
         tests.shutdownNow();
-        if(Tunnel.notifyPage==callback){Tunnel.notifyPage=null;clear();}
+        if(Tunnel.notifyPage==callback){Tunnel.notifyPage=null;Tunnel.stopRequest=null;clear();}
         updater.destroy();io.shutdown();main.removeCallbacksAndMessages(null);
         view.removeJavascriptInterface("CNKDAndroid");view.destroy();super.onDestroy();
     }

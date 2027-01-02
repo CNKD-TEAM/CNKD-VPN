@@ -16,6 +16,7 @@
 在仓库根目录安装依赖并执行 npm run build，然后用 Python 运行 CNKD-Connect/qa/make_preview.py 和 CNKD-Connect/qa/review.py。再执行以下测试。
 
 ```powershell
+npm run test:profiles
 npm run test:network
 npm run test:restore
 npm run test:switch
@@ -32,6 +33,14 @@ Windows 构建脚本内置隔离注册表、回环连接、Mihomo 配置解析�
 python CNKD-Connect/qa/check_tunnel.py --serial SERIAL --package PACKAGE --connected
 python CNKD-Connect/qa/check_tunnel.py --serial SERIAL --package PACKAGE
 ```
+
+如果测试包使用了不同的应用 ID，增加参数 --service-package fun.cnkd.qingyang 来指定原有 Java 类命名空间。确认连接时三个检查项均为真，断开后均为假。检查依赖设备的通知授权，不能用其他 VPN 的连接作对照。
+
+0.7.8 额外覆盖以下情况。
+
+1. 在系统设置中找到青阳 VPN，选择断开。检查服务、虚拟网卡和通知消失，页面显示系统断开。开启自动连接时重新打开应用，手动连接前应保持断开。通知栏断开重复相同检查。
+2. 在测试环境延迟第二条线路的授权响应。切线等待期间从系统断开，等待迟到的响应，确认旧连接和新授权均释放，且未重新启动 VPN。
+3. 开启自动连接并成功连接一次，断开后修改接管方式、DNS 或 MTU，重新打开。核对页面分开显示上次成功和当前设置。恢复原配置并确认后再连接。Android 绕过名单发生变化时只提示检查，该名单不会被旧记录覆盖。
 
 另用 adb shell dumpsys connectivity 核对 DNS、MTU 和 VPN 覆盖的 UID 范围。测试应用内、通知栏、定时断开，切换线路，强制结束进程后重新启动。确认旧会话没有自动复活。
 

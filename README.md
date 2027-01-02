@@ -2,7 +2,7 @@
 
 Windows 和 Android 共用一套会员界面。会员可选择线路、查看流量和套餐、检测应用首包时间。运营人员在独立后台处理审批、套餐、兑换码、设备和更新发布。
 
-**源码版本 0.7.7**　·　[CNKD-TEAM](https://github.com/CNKD-TEAM)　·　[官网](https://vpn.cnkd.fun/)　·　[构建与验证](docs/BUILD.md)　·　[运营手册](docs/OPERATIONS.md)　·　[参与协作](CONTRIBUTING.md)
+**源码版本 0.7.8**　·　[更新与验收](docs/RELEASE-0.7.8.md)　·　[优化路线图](docs/ROADMAP.md)　·　[CNKD-TEAM](https://github.com/CNKD-TEAM)　·　[官网](https://vpn.cnkd.fun/)　·　[构建与验证](docs/BUILD.md)　·　[运营手册](docs/OPERATIONS.md)　·　[参与协作](CONTRIBUTING.md)
 
 ![Windows 和 Android 的本地模拟界面，包含线路选择、实时流量曲线和代理模式](docs/clients.webp)
 
@@ -22,7 +22,7 @@ Windows 和 Android 共用一套会员界面。会员可选择线路、查看流
 ```sh
 git clone https://github.com/CNKD-TEAM/CNKD-VPN.git
 cd CNKD-VPN
-npm install
+npm ci
 npm run build
 ```
 

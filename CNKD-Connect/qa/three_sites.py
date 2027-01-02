@@ -12,7 +12,7 @@ class Regions(unittest.TestCase):
         self.addCleanup(q.doCleanups)
         q.login()
         sub=s.key(s.ISSUER+"\n"+q.user)
-        tokens=[s.random() for _ in range(3)]
+        tokens=[s.random() for _ in range(4)]
         with closing(s.db()) as db:
             with db:
                 fleet.enroll(db,'HK','192.0.2.11',tokens[0])
@@ -53,4 +53,18 @@ class Regions(unittest.TestCase):
             self.assertFalse(report(3,4))
             self.assertEqual(len(s.routes(db)),2)
             self.assertEqual(len(report(1,4)),1)
+            # An additional managed site must work without reusing an old ID.
+            fourth=enroll.enroll(db,'东京 01','JP',80,'1.0.0.1',tokens[3])
+            self.assertEqual(fourth,4)
+            self.assertNotIn(fourth,[r['id'] for r in s.routes(db)])
+            self.assertEqual(report(fourth,1),[])
+            enroll.enable(db,fourth,'1.0.0.1')
+            self.assertEqual([r['id'] for r in s.routes(db)],[1,2,4])
+            q.proof(phone,fourth)
+            item=report(fourth,2)[0]
+            for _ in range(2):
+                report(fourth,3,{item['id']:[1000,2000]})
+            v=q.call('config')['profile']
+            self.assertEqual((v['upBytes'],v['downBytes']),(5000,10000))
+            self.assertEqual(v['breakdown'][-1]['down'],2000)
 if __name__=='__main__':unittest.main()

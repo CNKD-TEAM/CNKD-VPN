@@ -1,4 +1,4 @@
-CNKD 青阳网络代理   /   Windows x64 便携会员版   /   0.7.7
+CNKD 青阳网络代理   /   Windows x64 便携会员版   /   0.7.8
 
 准备
 使用 Windows 10 或 11 x64，需 .NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。

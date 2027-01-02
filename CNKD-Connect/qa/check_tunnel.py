@@ -9,7 +9,7 @@ import subprocess
 import time
 
 
-def check(serial, package, connected):
+def check(serial, package, connected, service_package=None):
     def shell(*args):
         result = subprocess.run(
             ['adb', '-s', serial, 'shell', *args], check=True,
@@ -31,7 +31,7 @@ def check(serial, package, connected):
         return names
 
     service_pattern = re.compile(r'\b' + re.escape(package) + r'/(?:' +
-                                 re.escape(package) + r')?\.Tunnel(?=\s|\})')
+                                 re.escape(service_package or package) + r')?\.Tunnel(?=\s|\})')
     deadline = time.monotonic() + 5
     while True:
         names = interfaces()
@@ -60,8 +60,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serial', required=True)
     parser.add_argument('--package', default='fun.cnkd.qingyang')
+    parser.add_argument('--service-package', help='Java namespace if a test build has a different application ID')
     parser.add_argument('--connected', action='store_true')
     args = parser.parse_args()
     if not re.fullmatch(r'[A-Za-z0-9_.]+', args.package):
         parser.error('Invalid package name')
-    check(args.serial, args.package, args.connected)
+    check(args.serial, args.package, args.connected, args.service_package)

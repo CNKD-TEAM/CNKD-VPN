@@ -11,6 +11,10 @@ import org.json.JSONObject;
 // The native picker owns app visibility. Only a count crosses the web bridge.
 final class VpnOptions {
     final int mtu;
+    final long revision;
+    static long revision(Context ctx){
+        return ctx.getSharedPreferences(PREF,0).getLong("revision",0);
+    }
     final String[] servers;
     final Set<String> bypass;
     private static final String PREF="vpn-routing",KEY="excluded";
@@ -27,6 +31,7 @@ final class VpnOptions {
             default:throw new IllegalArgumentException();
         }
         bypass=exclusions(c);
+        revision=revision(c);
     }
     static void choose(Main app){
         PackageManager pm=app.getPackageManager();
@@ -51,7 +56,10 @@ final class VpnOptions {
                 if(on)chosen.add(ids.get(i));else chosen.remove(ids.get(i));
             }).setNegativeButton("取消",null)
             .setPositiveButton("保存",(dialog,w)->{
-                app.getSharedPreferences(PREF,0).edit().putStringSet(KEY,chosen).apply();
+                if(!chosen.equals(exclusions(app))){
+                    app.getSharedPreferences(PREF,0).edit().putStringSet(KEY,chosen)
+                        .putLong("revision",revision(app)+1).apply();
+                }
                 app.reportNetwork();
             }).show();
     }

@@ -17,7 +17,7 @@
 根目录通过 npm workspaces 引入 [CNKD-Web](../CNKD-Web/package.json)。仅构建网站时运行前两条命令即可。后三条分别使用 Playwright 检查网站交互和布局、下载推荐及客户端线路切换。
 
 ```sh
-npm install
+npm ci
 npm run build
 npm test
 npm run test:devices
@@ -59,6 +59,7 @@ python -m pip install -r CNKD-Connect/identity/requirements.txt
 ```sh
 python -B CNKD-Connect/qa/make_preview.py
 python -B CNKD-Connect/qa/review.py
+npm run test:profiles
 npm run test:preview
 ```
 
@@ -87,11 +88,11 @@ python -B CNKD-Connect/qa/login_restart.py
 $cache = Join-Path $env:LOCALAPPDATA 'CNKD-VPN-build-cache'
 ./CNKD-Connect/windows/fetch.ps1 -Cache $cache
 ./CNKD-Connect/windows/build.ps1 -Cache $cache
-New-Item -ItemType Directory -Force -Path CNKD-Connect/build/release077
-python -B CNKD-Connect/package074.py $cache release077
+New-Item -ItemType Directory -Force -Path CNKD-Connect/build/release078
+python -B CNKD-Connect/package074.py $cache release078
 ```
 
-程序目录位于 `CNKD-Connect/build/Windows-x64/`，便携包位于 `CNKD-Connect/build/release077/windows.zip`。当前打包入口为 `package074.py`。旧版 `package.py`、`qa/check-local.cjs` 和 `qa/check-package.ps1` 依赖早期内部交付件，保留作历史参考。
+程序目录位于 `CNKD-Connect/build/Windows-x64/`，便携包位于 `CNKD-Connect/build/release078/windows.zip`。当前打包入口为 `package074.py`。旧版 `package.py`、`qa/check-local.cjs` 和 `qa/check-package.ps1` 依赖早期内部交付件，保留作历史参考。
 
 ## Android
 
@@ -114,7 +115,7 @@ $SDK/
 
 ```sh
 mkdir -p CNKD-Connect/build
-python3 -B CNKD-Connect/android/build.py "$SDK" "$PWD/CNKD-Connect/build/android-077"
+python3 -B CNKD-Connect/android/build.py "$SDK" "$PWD/CNKD-Connect/build/android-078"
 ```
 
 脚本检查依赖摘要，编译、对齐、签名后验证 `universal.apk` 和 `arm64-v8a`、`armeabi-v7a`、`x86_64`、`x86` 四种架构包。自签名版本无法覆盖已安装的官方签名包。若只需检查响应读取逻辑，使用 JDK 即可。

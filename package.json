@@ -1,6 +1,6 @@
 {
   "name": "cnkd-vpn",
-  "version": "0.7.7",
+  "version": "0.7.8",
   "private": true,
   "description": "CNKD 青阳网络代理源码与本地测试入口",
   "engines": { "node": ">=22" },
@@ -10,6 +10,7 @@
     "test": "node CNKD-Web/qa.cjs",
     "test:devices": "node CNKD-Web/qa-device.cjs",
     "test:switch": "node CNKD-Connect/qa/check-switch.cjs",
+    "test:profiles": "node CNKD-Connect/qa/check-profiles.cjs",
     "test:restore": "node CNKD-Connect/qa/check-restore.cjs",
     "test:network": "node CNKD-Connect/qa/check-network.cjs",
     "test:preview": "node CNKD-Connect/qa/check-preview.cjs"

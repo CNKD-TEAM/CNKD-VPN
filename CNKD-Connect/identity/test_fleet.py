@@ -30,6 +30,21 @@ class Gateways(unittest.TestCase):
     def send(self,node,seq,usage=None,token=None):
         data=dict(seq=seq,id=node,usage=usage or {},health='ready',count=1)
         return fleet.exchange(data,token or self.tokens[node-1])
+    def test_visible_lease_deadline(self):
+        client=self.client
+        grant=client.proof(self.windows,1)
+        row=s.devices.get_devices(self.c,self.sub)[0]
+        self.assertTrue(row['online'])
+        self.assertGreater(row['leaseUntil'],s.now())
+        self.assertLessEqual(row['leaseUntil'],s.now()+s.devices.TTL)
+        with patch.object(s,'now',return_value=row['leaseUntil']):
+            self.assertIsNone(s.devices.get_devices(self.c,self.sub)[0]['leaseUntil'])
+        client.proof(self.windows,1,'close',grant['ticket'],1)
+        row=s.devices.get_devices(self.c,self.sub)[0]
+        self.assertFalse(row['online'])
+        self.assertIsNone(row['leaseUntil'])
+        self.assertIsNone(row['node'])
+
     def test_ready_signal(self):
         import threading,time,concurrent.futures
         from cryptography.hazmat.primitives.asymmetric import padding

@@ -10,6 +10,7 @@ module.exports=(ic,iconFor)=>{
   <div class="modeOptions" role="group" aria-label="选择代理模式">${policies.map((s,i)=>`<button type="button" data-policy-id="${i}" aria-pressed="false">${ic(['Globe','Network','MapPinned'][i],17)}${s}</button>`).join('')}</div>
   <p id="policyNote"></p></div>`
  const traffic=`<article class="insetAccount" id="speedCard" hidden>
+  <div id="flowOwner" hidden><b>账号全部设备</b><span>含其他设备的用量</span></div>
   <div id="flowPlot" tabindex="0" role="group" aria-label="实时流量，左右方向键查看采样">
   ${['Down','Up'].map((n,i)=>`<div class="ratePanel flow${n}">
    <div class="rateLabel">${ic(i?'ArrowUpRight':'ArrowDownLeft',17)}${i?'上传速度':'下载速度'}<small id="peak${n}"></small></div>

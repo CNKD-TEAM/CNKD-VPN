@@ -10,6 +10,11 @@ const asText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
  const sampleType={daily:'当日用量',initial:'周期首笔',legacy:'历史快照',correction:'已更正',increment:'累计'}
  const delta=r=>r.kind==='increment'?'+'+(r.delta_up+r.delta_down).toLocaleString('zh-CN')+' MB':(sampleType[r.kind]||'—')
  const nodeStates={normal:'可用',maintenance:'维护中',offline:'已离线'}
+ function allocationText(p){
+  if(!p.daily||!p.auto||!Number.isSafeInteger(p.reserved)||p.reserved<0||!(p.quota>0))return ''
+  const size=bytes=>bytes>0&&bytes<1e6?bytes.toLocaleString('zh-CN')+' B':Number((bytes/1e9).toFixed(3))+' GB'
+  return '今日已预留 '+size(p.reserved)+'，仍可分配 '+size(Math.max(0,p.quota*1e9-p.reserved))+'。预留包含已使用的部分，不重复扣减。'
+ }
  const snapshotTTL=20
  const clockText=ts=>ts?new Date((ts+28800)*1000).toISOString().slice(11,19):'—'
  // Evaluate the heartbeat only at the timestamp of a successful server response.
