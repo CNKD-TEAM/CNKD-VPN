@@ -60,11 +60,13 @@ const serve=route=>{
    await click('[data-choice="2"]');await click('[data-dark]');await p.waitForTimeout(2750);await snap('03-代理')
    await size(390,844);await snap('04-手机代理');await go();await snap('05-移动官网')
    await go('download');await click('[data-os=android]');await snap('06-手机版下载')
-   await size(1360,955);await go('download');await snap('07-下载中心')
+   await size(1360,955);await go('download');await click('[data-os=windows]');await snap('07-下载中心')
    await go('app');await snap('12-登录')
-   await go('guide');await snap('14-指南')
+   // Linux runners have no recommended client. Select the platform under
+   // test explicitly, including after navigation clears the URL fragment.
+   await go('guide');await click('[data-os=windows]');await snap('14-指南')
    await click('[data-step-index="0"]')
-   await go('guide')
+   await go('guide');await click('[data-os=windows]')
    assert.equal(await p.locator('[data-check-count]:visible').innerText(),'1 / 5')
    await click('[data-os=android]')
    assert.equal(await p.locator('[data-check-count]:visible').innerText(),'0 / 5')
@@ -72,7 +74,7 @@ const serve=route=>{
    await p.locator('.dcard.android:visible').waitFor()
    await p.goto(base+'download/#android-verify')
    await p.locator('.dcard.android:visible .package:visible details[open]').waitFor()
-   await go('guide')
+   await go('guide');await click('[data-os=windows]')
    await click('[data-reset-steps]')
    await click('[data-device=windows] a[href$="#import"]')
    await p.locator('#topic-import[open]').waitFor()
@@ -89,7 +91,9 @@ const serve=route=>{
   for(const w of live?[1440,390]:off?[1280,360]:[1440,1080,930,825,768,720,540,414,390,360,320]){
    await size(w)
    for(const name of ['','download','preview','guide','help','privacy','access','terms','app']){
-    await go(name);await overflow();count++
+    await go(name)
+    if(['guide','download'].includes(name))await click('[data-os=windows]')
+    await overflow();count++
     if(name===''){
      await click('#expandDownload')
      await p.waitForTimeout(310)
@@ -159,6 +163,7 @@ const serve=route=>{
       await r.fulfill({contentType:'text/html',headers:{'Content-Security-Policy':csp},body:html})
      })
      await go('download')
+     await click('[data-os=windows]');await click('[data-cpu=amd64]');await click('[data-type=setup]')
      await click('.package summary')
      await cur.locator('input').setInputFiles({name:'test.exe',mimeType:'application/octet-stream',buffer:Buffer.from('abc')})
      await cur.locator('output.pass').waitFor()

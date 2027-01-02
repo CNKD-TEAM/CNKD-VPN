@@ -11,7 +11,11 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [client, website, operations]
     env:
       PYTHONUTF8: '1'
     steps:
@@ -32,6 +36,7 @@ jobs:
           npx playwright install --with-deps chromium
           echo "BROWSER_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
       - name: Test identity, login and node accounting
+        if: matrix.suite == 'client'
         run: |
           python -B -m unittest discover -s CNKD-Connect/identity
           python -B CNKD-Connect/qa/first_run.py
@@ -43,13 +48,20 @@ jobs:
           python -B CNKD-Connect/qa/make_preview.py
           python -B CNKD-Connect/qa/review.py
       - name: Check desktop and mobile flows
+        if: matrix.suite == 'client'
         run: |
           npm run test:profiles
           npm run test:restore
           npm run test:network
           npm run test:switch
           npm run test:preview
+      - name: Check public pages and platform selection
+        if: matrix.suite == 'website'
+        run: |
           npm run test:devices
           npm test
+      - name: Check accounting and operations
+        if: matrix.suite == 'operations'
+        run: |
           node CNKD-Connect/qa/meter-ui.cjs
           node CNKD-Connect/qa/ops.cjs
